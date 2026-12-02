@@ -8,7 +8,7 @@ Everything is extracted locally from the Session event window in the browser. Th
 
 - Package: `@local/dsh-workspace-context-digest`
 - Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
-- Build: TypeScript, React TSX, tsdown, CSS Modules via Lightning CSS
+- Build: TypeScript 7, React 18 TSX, tsdown 0.23, Vitest 5, oxlint, CSS Modules via Lightning CSS
 - UI languages: English, Simplified Chinese
 
 ## Use it
@@ -80,6 +80,7 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 | `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
 | `lib/` | Generated output (ignored) |
 | `.nvmrc` | Development Node version (24.15.0) |
+| `pnpm-workspace.yaml` | pnpm minimum-release-age exceptions |
 
 ## How it works
 
@@ -101,4 +102,5 @@ When you build, the page retains each session through `ctx.sessions.using()`, pa
 - The entry appears above the session browser, after the shipped Plugins and Schedules entries.
 - The page follows the host theme tokens, locale, and sidebar width.
 - Turning the bundle off removes both the sidebar entry and the panel.
+- React stays on 18.x to match the DSH browser runtime; this update only moves the build/test toolchain.
 - The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.

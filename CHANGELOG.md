@@ -1,19 +1,14 @@
 # Changelog
 
-## 2.0.0
+> 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
-- Rewrite the plugin as a TypeScript project with tsdown, React TSX, and CSS Modules, and rename the package to `@local/dsh-workspace-context-digest`.
-- Split the browser half into typed modules for extraction, Markdown, formatting, styles, the page, and the session card.
-- Add Vitest coverage for event folding, path normalization, preview text, and Markdown output.
-- Add typecheck, lint, test, and build scripts; keep `lib/` as generated output.
-- Add a Chinese-primary README and keep the English version as `README.en.md`.
-- Pin the development Node version to `24.15.0` in `.nvmrc`.
-- Keep the shipped behavior: left-sidebar Context digest entry, local extraction, per-session cards, Markdown copy, carry-to-new-session, stop/progress, and workspace switching.
+## 0.1.0
 
-## 1.0.0
-
-- Add the **Context digest** entry to the DSH Web client's left sidebar.
-- Build one digest per workspace from the local Session event window: latest request, latest result, user/assistant counts, tool calls, and workspace-relative files.
-- Copy the whole digest as Markdown or hand it to a new session draft.
-- Read, re-read, retry, open, and stop per session; keep built digests while switching workspaces.
-- Ship English and Simplified Chinese UI dictionaries plus the plugin inventory icon and detail preview.
+- 首个 TypeScript + tsdown 发布版本，包名为 `@local/dsh-workspace-context-digest`。
+- 左侧栏新增「上下文总结」入口，汇总一个工作区里所有会话的上下文。
+- 每个会话展示最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件。
+- 支持生成/停止、单会话读取与重试、打开会话、复制 Markdown、带到新会话。
+- 切换工作区时保留已读结果；归档会话、子智能体会话和空白会话会被跳过。
+- 中英文界面、插件图标和详情页预览。
+- 工具链：TypeScript 7、tsdown 0.23、Vitest 5、oxlint、Lightning CSS、Node 24.15（`.nvmrc`）。
+- 增加 `pnpm check`（typecheck + lint + test + build）和 GitHub Actions CI。

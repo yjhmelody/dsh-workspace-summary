@@ -6,7 +6,7 @@
 
 - 包名：`@local/dsh-workspace-context-digest`
 - 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
-- 技术栈：TypeScript、React TSX、tsdown、Lightning CSS（CSS Modules）
+- 技术栈：TypeScript 7、React 18 TSX、tsdown 0.23、Vitest 5、oxlint、Lightning CSS（CSS Modules）
 - 界面语言：简体中文、English（跟随 DSH 语言）
 
 ![侧栏入口与摘要页面示意](docs/preview.svg)
@@ -97,6 +97,7 @@ pnpm check       # typecheck + lint + test + build
 | `tsdown.config.ts` | Host ESM 构建 + 带 loader 包装的 Client CJS 构建 |
 | `lib/` | 生成产物（已忽略） |
 | `.nvmrc` | 开发用 Node 版本（24.15.0） |
+| `pnpm-workspace.yaml` | pnpm 的 minimum-release-age 例外配置 |
 
 ## 实现方式
 
@@ -121,6 +122,7 @@ window.__ModuleLoader__.load({
 - 摘要是**本地提取式**的，不是模型撰写的综述；需要自然语言重写时，用「带到新会话」交给 Agent。
 - 入口位于「插件」「自动化任务」之后、会话浏览区之前。
 - 页面跟随宿主主题 token、界面语言和侧栏宽度；关闭 bundle 会同时移除入口和面板。
+- React 保持 18.x，与 DSH 浏览器运行时一致；本次只升级构建/测试工具链，不升级运行时框架。
 - 每个会话最多列 8 个文件，长会话只读最近 8 页事件；这些限制会在卡片上体现。
 - 未做深色主题、窄屏和屏幕阅读器的专项回归；样式与布局沿用宿主 token 和响应式规则。
 
