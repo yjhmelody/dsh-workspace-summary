@@ -1,5 +1,5 @@
 /**
- * Host half of the workspace context digest bundle.
+ * Host half of the workspace summary bundle.
  *
  * The capability is a Web-client panel: the browser half reads session logs
  * locally and renders the digest. This row only gives the bundle a visible

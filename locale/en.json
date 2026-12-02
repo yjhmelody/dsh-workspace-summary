@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Workspace context digest",
-    "description": "Adds a Context digest entry above the session list in the left sidebar. Choose a workspace and build one digest of all its sessions: each session's latest request and latest result, message and tool-call counts, the files its tools touched, whole-session turns/steps/time statistics, and token usage with cache hit; the workspace header sums the same figures. It reads the newest event window first and loads older pages on demand; file chips page in groups of eight. It reads session logs and Host projections locally in the browser, makes no model request, and needs no configuration. Archived and subagent sessions are skipped, and the selected workspace, digests, and revealed files persist while the plugin stays loaded.",
+    "title": "Workspace summary",
+    "description": "Adds a Workspace summary entry above the session list in the left sidebar. Choose a workspace and build one summary of all its sessions: each session's latest request and latest result, message and tool-call counts, the files its tools touched, whole-session turns/steps/time statistics, and token usage with cache hit; the workspace header sums the same figures. It reads the newest event window first and loads older pages on demand; file chips page in groups of eight. It reads session logs and Host projections locally in the browser, makes no model request, and needs no configuration. Archived and subagent sessions are skipped, and the selected workspace, summaries, and revealed files persist while the plugin stays loaded.",
     "detail": "docs/DETAIL.md"
   }
 }

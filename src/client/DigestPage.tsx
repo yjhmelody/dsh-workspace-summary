@@ -1,4 +1,4 @@
-/** The workspace context digest page and its build/read state machine. */
+/** The workspace summary page and its build/read state machine. */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'

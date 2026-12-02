@@ -44,7 +44,7 @@ describe('digestMarkdown', () => {
       t,
       'en',
     )
-    expect(markdown).toContain('# Workspace context digest: demo')
+    expect(markdown).toContain('# Workspace summary: demo')
     expect(markdown).toContain('Directory: `/repo`')
     expect(markdown).toContain('## 1. First')
     expect(markdown).toContain('Latest request: line one line two')

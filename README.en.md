@@ -1,8 +1,8 @@
-# DSH workspace context digest
+# DSH workspace summary
 
 [简体中文](README.md) | English
 
-A DSH Web-client plugin that adds **Context digest** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, the workspace files its tools touched, and whole-session statistics plus token usage. The workspace header sums the same figures.
+A DSH Web-client plugin that adds **Workspace summary** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, the workspace files its tools touched, and whole-session statistics plus token usage. The workspace header sums the same figures.
 
 Everything is read locally in the browser from Session event windows and Host projections. The plugin makes no model request, stores nothing, and needs no configuration.
 
@@ -13,7 +13,7 @@ Everything is read locally in the browser from Session event windows and Host pr
 
 ## Use it
 
-1. In the left sidebar, choose **Context digest** (above the session browser).
+1. In the left sidebar, choose **Workspace summary** (above the session browser).
 2. Pick a workspace in the toolbar.
 3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
 4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.

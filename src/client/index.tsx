@@ -1,5 +1,5 @@
 /**
- * Workspace context digest — a left-sidebar panel for the DSH Web client.
+ * Workspace summary — a left-sidebar panel for the DSH Web client.
  *
  * It lists the sessions of one workspace and condenses each session's recent
  * conversation log into a small, reviewable digest. Everything is extracted
