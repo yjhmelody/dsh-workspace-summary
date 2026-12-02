@@ -25,7 +25,8 @@
     "docs",
     "icon.svg",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "README.en.md"
   ],
   "dsh": {
     "bundle": {

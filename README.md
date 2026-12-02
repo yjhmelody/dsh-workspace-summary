@@ -1,45 +1,58 @@
-# DSH workspace context digest
+# DSH 工作区上下文总结
 
-A DSH Web-client plugin that adds **Context digest** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, and the workspace files its tools touched.
+一个 DSH Web 客户端插件：在左侧栏增加「上下文总结」入口，把一个工作区里所有会话的上下文压缩成一页可复查的摘要。
 
-Everything is extracted locally from the Session event window in the browser. The plugin makes no model request, stores nothing, and needs no configuration.
+每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件。所有内容都在浏览器内从 Session 事件窗口本地提取，不调用模型、不落盘、无需配置。
 
-- Package: `@local/dsh-workspace-context-digest`
-- Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
-- Build: TypeScript, React TSX, tsdown, CSS Modules via Lightning CSS
-- UI languages: English, Simplified Chinese
+- 包名：`@local/dsh-workspace-context-digest`
+- 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
+- 技术栈：TypeScript、React TSX、tsdown、Lightning CSS（CSS Modules）
+- 界面语言：简体中文、English（跟随 DSH 语言）
 
-## Use it
+![侧栏入口与摘要页面示意](docs/preview.svg)
 
-1. In the left sidebar, choose **Context digest** (above the session browser).
-2. Pick a workspace in the toolbar.
-3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
-4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.
+## 使用
 
-Card actions open the session, re-read it, or retry a failed read. A badge marks a session that changed after it was read. Built digests stay in the page while you switch workspaces.
+1. 点击左侧栏「上下文总结」（在会话浏览区上方）。
+2. 在顶部选择一个工作区。
+3. 点击「生成总结」。会话会按顺序读取，读取过程中可点「停止」。
+4. 完成后可以：
+   - 点「复制 Markdown」复制整份摘要；
+   - 点「带到新会话」把摘要作为提示词放进该工作区的新会话草稿；
+   - 在卡片上点「打开会话」跳转到对应会话，或点「重新生成 / 重试」单独读取该会话。
 
-## What it reads and skips
+读取过的会话卡片会显示最近需求、最近进展、消息统计、工具和文件。如果会话在读取后又有新活动，会显示「有新活动」标记。切换工作区时，已读结果会保留在当前页面里。
 
-- Reads the most recent event pages of each non-blank session in the selected workspace (up to eight pages, then marked as partial).
-- Skips archived sessions, subagent-origin sessions, and the provisional blank session.
-- Extracts only readable text and tool metadata: latest human request, latest assistant text, user/assistant message counts, tool calls, tool errors, and up to eight workspace-relative files per session. Absolute paths outside the session's working directory are treated as shared tooling, not workspace context.
-- Never reads attachments, secrets, or files themselves.
+## 读取与跳过
 
-## Install
+- 只读取所选工作区中非空白会话的最近事件窗口，最多 8 页；超过后卡片会标记「只读取了最近的一部分事件」。
+- 跳过已归档会话、子智能体会话和临时空白会话。
+- 只提取可读文本和工具元数据：最近一条人类需求、最近一条助手文本、用户/助手消息数、工具调用、工具错误，以及每个会话最多 8 个工作区相对路径文件。
+- 会话工作目录之外的绝对路径视为共享工具或文档，不计入「涉及文件」。
+- 不读取附件内容、密钥或文件本身。
 
-This is a local DSH bundle. Build it once, then install the directory:
+## 安装
+
+这是一个本地 DSH bundle，不是发布到 npm 的远程包。先构建，再安装目录：
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-- In DSH, open **Plugins → Add plugin** and choose this directory, or
-- From an agent/session with the plugin manager tool, call `install_bundle` with this directory as the target.
+然后任选一种：
 
-`pnpm build` compiles the Host half to `lib/index.js` and the browser half to `lib/client.js`. The client file is wrapped for `window.__ModuleLoader__` with the package name as its loader id; React and `react/jsx-runtime` stay external and come from the DSH browser module table. `lib/` is generated and ignored by git, so a fresh checkout must build before installation.
+- 在 DSH 中打开「插件 → 添加插件」，选择本目录；
+- 或调用 plugin manager 的 `install_bundle`，target 传本目录。
 
-## Develop
+`pnpm build` 会产出：
+
+- `lib/index.js`：Host 半部（ESM）；
+- `lib/client.js`：浏览器半部（CJS，带 `window.__ModuleLoader__` 包装）。
+
+`lib/` 是构建产物，已在 `.gitignore` 中忽略。新 clone 的仓库必须先 `pnpm install && pnpm build` 再安装。React 和 `react/jsx-runtime` 不打包，运行时由 DSH 浏览器模块表提供。
+
+## 开发
 
 ```sh
 pnpm typecheck   # tsc --noEmit
@@ -49,43 +62,57 @@ pnpm build       # tsdown
 pnpm check       # typecheck + lint + test + build
 ```
 
-After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload the Web page. Reloading the bundle resets the page's in-memory digests.
+修改后需要重新构建，并在「插件」里禁用/启用本插件，或刷新页面，才能加载新的 client bundle。重载插件会清空页面里已生成的摘要。
 
-### Source layout
+### 目录结构
 
-| Path | Purpose |
+| 路径 | 说明 |
 | --- | --- |
-| `src/host/index.ts` | Host half; no services, keeps the inventory entry |
-| `src/client/index.tsx` | Client entry: dictionaries, stylesheet, `main` and `sidebar.panellist` registrations |
-| `src/client/DigestPage.tsx` | Page state machine: workspace choice, build/stop, per-session reads, copy/carry |
-| `src/client/SessionCard.tsx` | One session card and its digest preview |
-| `src/client/extract.ts` | Pure event folding, path normalization, preview text, and the one retained Session read |
-| `src/client/markdown.ts` | Copyable Markdown digest |
-| `src/client/locales.ts` | Typed English/Chinese dictionaries |
-| `src/client/digest.module.css` | Panel styles (CSS Modules) |
-| `src/client/style-lifecycle.ts` | One stylesheet tag, removed when the bundle unmounts |
-| `tests/` | Vitest coverage for extraction and Markdown |
-| `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
-| `lib/` | Generated output (ignored) |
+| `src/host/index.ts` | Host 半部：不注册服务，只保留插件库存条目 |
+| `src/client/index.tsx` | 浏览器入口：字典、样式、`main` 与 `sidebar.panellist` 注册 |
+| `src/client/DigestPage.tsx` | 页面状态机：选工作区、生成/停止、单会话读取、复制/带到新会话 |
+| `src/client/SessionCard.tsx` | 单个会话卡片与摘要预览 |
+| `src/client/extract.ts` | 纯事件折叠、路径归一化、预览清理，以及一次会话读取 |
+| `src/client/markdown.ts` | 可复制的 Markdown 摘要 |
+| `src/client/locales.ts` | 类型化的中英文字典 |
+| `src/client/digest.module.css` | 面板样式（CSS Modules） |
+| `src/client/style-lifecycle.ts` | 插件样式标签的创建与卸载清理 |
+| `tests/` | Vitest：事件折叠、路径处理、预览文本、Markdown |
+| `tsdown.config.ts` | Host ESM 构建 + 带 loader 包装的 Client CJS 构建 |
+| `lib/` | 生成产物（已忽略） |
 
-## How it works
+## 实现方式
 
-The browser half is a compiled client package. `tsdown` emits one CJS chunk wrapped as:
+浏览器半部是编译后的 client 包。`tsdown` 产出一个 CJS chunk，外层包装为：
 
 ```js
-window.__ModuleLoader__.load({ id: '@local/dsh-workspace-context-digest', factory: (require) => { ... return module.exports } })
+window.__ModuleLoader__.load({
+  id: '@local/dsh-workspace-context-digest',
+  factory: (require) => { ... return module.exports }
+})
 ```
 
-The panel registers two slots:
+面板注册两个 slot：
 
-- `sidebar.panellist` with id `workspace-context-digest` — the sidebar entry and icon.
-- `main` with key `workspace-context-digest` — the page. It receives the standard `useWorkspaces`, `useSessions`, and `useSessionStatus` hooks.
+- `sidebar.panellist`，id `workspace-context-digest`：左侧栏入口和图标；
+- `main`，key `workspace-context-digest`：页面本体，接收标准的 `useWorkspaces`、`useSessions`、`useSessionStatus` hooks。
 
-When you build, the page retains each session through `ctx.sessions.using()`, pages the recent event window with `session.loadOlder()`, folds text and tool events with a pure function, and releases the session. Nothing is persisted; the digests live in the page until it unmounts.
+点击生成时，页面通过 `ctx.sessions.using()` 临时 retain 每个会话，用 `session.loadOlder()` 向上翻最近事件窗口，用纯函数折叠文本和工具事件，读取完成后释放会话。没有任何持久化，摘要只存在于页面内存中。
 
-## Notes
+## 说明与限制
 
-- The entry appears above the session browser, after the shipped Plugins and Schedules entries.
-- The page follows the host theme tokens, locale, and sidebar width.
-- Turning the bundle off removes both the sidebar entry and the panel.
-- The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.
+- 摘要是**本地提取式**的，不是模型撰写的综述；需要自然语言重写时，用「带到新会话」交给 Agent。
+- 入口位于「插件」「自动化任务」之后、会话浏览区之前。
+- 页面跟随宿主主题 token、界面语言和侧栏宽度；关闭 bundle 会同时移除入口和面板。
+- 每个会话最多列 8 个文件，长会话只读最近 8 页事件；这些限制会在卡片上体现。
+- 未做深色主题、窄屏和屏幕阅读器的专项回归；样式与布局沿用宿主 token 和响应式规则。
+
+## 相关文件
+
+- [package.json](package.json)
+- [tsdown.config.ts](tsdown.config.ts)
+- [tests/extract.spec.ts](tests/extract.spec.ts)
+- [tests/markdown.spec.ts](tests/markdown.spec.ts)
+- [CHANGELOG.md](CHANGELOG.md)
+
+英文版：[README.en.md](README.en.md)
