@@ -1,10 +1,10 @@
 /** The workspace context digest page and its build/read state machine. */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+
 import type {
-  InjectFace, PropsLocale, PropsRuntime, SnapshotSelectorHook,
+  InjectFace, PropsLocale, PropsRuntime,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
@@ -13,18 +13,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { copyToClipboard } from './clipboard.js'
 import { formatTime, messageOf } from './format.js'
 import { digestMarkdown } from './markdown.js'
-import { NS, type Translate } from './locales.js'
+import { NS } from './locales.js'
 import { SessionCard } from './SessionCard.js'
 import styles from './digest.module.css'
 import type { Digest, DigestMap, ReadingState } from './types.js'
 
 const BATCH = 12
-
-interface MainHooks {
-  useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>
-  useSessions: SnapshotSelectorHook<SessionListState>
-  useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>
-}
 
 export interface DigestPageInjected {
   readSession: (sessionId: SessionId, cwd: string | undefined, signal?: AbortSignal) => Promise<Digest>
@@ -38,17 +32,14 @@ export interface DigestPageInjected {
 }
 
 type DigestPageProps = PropsRuntime<'main'>
-  & MainHooks
   & PropsLocale<typeof NS>
   & InjectFace<DigestPageInjected>
 
 type CopyState = 'idle' | 'ok' | 'fail'
 
-export function DigestPage(props: DigestPageProps): ReactElement {
-  const { t, readSession, openSession, startSession, newSession, getLocale } = props
-  const useWorkspaces = props.useWorkspaces as SnapshotSelectorHook<WorkspaceSnapshot>
-  const useSessions = props.useSessions as SnapshotSelectorHook<SessionListState>
-  const useSessionStatus = props.useSessionStatus as SnapshotSelectorHook<SessionStatusSnapshot>
+export function DigestPage({
+  t, useWorkspaces, useSessions, useSessionStatus, readSession, openSession, startSession, newSession, getLocale,
+}: DigestPageProps): ReactElement {
   const locale = getLocale()
   const items = useWorkspaces(state => state.items)
   const archived = useWorkspaces(state => state.archivedSessionIds)
@@ -265,7 +256,7 @@ export function DigestPage(props: DigestPageProps): ReactElement {
 
   const markdown = (): string => {
     if (active === null) return ''
-    return digestMarkdown(active, members, digests, t as Translate, locale)
+    return digestMarkdown(active, members, digests, t, locale)
   }
 
   const onCopy = async (): Promise<void> => {
@@ -282,7 +273,7 @@ export function DigestPage(props: DigestPageProps): ReactElement {
 
   const onCarry = (): void => {
     if (active === null || !hasDigest) return
-    const text = digestMarkdown(active, members, digests, t as Translate, locale)
+    const text = digestMarkdown(active, members, digests, t, locale)
     try {
       startSession(active.workspaceId, {
         prompt: t('carryPrompt', { digest: text }),
@@ -459,7 +450,7 @@ export function DigestPage(props: DigestPageProps): ReactElement {
                     entry={digests[summary.id]}
                     status={statuses.get(summary.id)}
                     locale={locale}
-                    t={t as Translate}
+                    t={t}
                     busy={busyId === summary.id || reading !== null}
                     onOpen={openSession}
                     onRead={readOne}
