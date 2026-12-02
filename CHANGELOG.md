@@ -2,6 +2,10 @@
 
 > 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
+## 0.1.4
+
+- 明确依赖边界：本包没有 npm 运行时 `dependencies`；React 和 DSH Client API 由宿主提供，DSH API/类型包、React 和工具链留在 `devDependencies`。构建产物只 require React，统计包只用于 `import type`。
+
 ## 0.1.3
 
 - 入口、页面标题和 Markdown 标题从「上下文总结」改为「工作区汇总」，更准确覆盖上下文摘要、会话统计和 Token 汇总；包名与内部 slot id 保持不变。

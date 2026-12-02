@@ -39,6 +39,13 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 - On opening, the page calls `ctx.sessions.refreshProjections()` for sessions without complete statistics; existing projections are reused without another request.
 - `sessionStats` is excluded from Session-list summaries and needs one projection read; `tokenUsage` usually arrives with the summary. If neither is available, the card shows digest data only.
 
+## Dependency split
+
+- **Runtime**: React 18 and the DSH client APIs are provided by the host; this package has no npm `dependencies` or `peerDependencies`.
+- **devDependencies**: DSH API/type packages, React types, TypeScript/tsdown/Vitest/oxlint/Lightning CSS, etc., used only for local build and tests.
+- Why no `dependencies`: the compiled client is a host bundle, not a standalone React app. Adding React/DSH packages there would install a second copy or constrain the host's singleton versions.
+- The compiled `lib/client.js` requires only `react` and `react/jsx-runtime`; packages such as `session-stats` and `token-meter` are type-only imports and leave no runtime import.
+
 ## Install
 
 This is a local DSH bundle. Build it once, then install the directory:

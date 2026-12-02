@@ -44,6 +44,13 @@
 - 页面打开后会通过 `ctx.sessions.refreshProjections()` 读取列表里还没有完整统计的会话；已有投影会直接复用，不重复请求。
 - `sessionStats` 不在 Session 列表摘要里，因此需要一次投影读取；`tokenUsage` 通常已随摘要到达。两者都不可用时，卡片只显示摘要数据。
 
+## 依赖划分
+
+- **运行时**：React 18 和 DSH Client API 都由宿主提供；本包没有 npm `dependencies`，也没有 `peerDependencies`。
+- **devDependencies**：DSH API/类型包、React 类型、TypeScript/tsdown/Vitest/oxlint/Lightning CSS 等，只用于本地构建与测试。
+- `lib/client.js` 运行时只 `require` `react` 和 `react/jsx-runtime`；`session-stats`、`token-meter` 等统计包只用于 `import type`，编译后不会留下运行时导入。
+- 为什么没有 `dependencies`：编译后的 client 是宿主 bundle，不是独立 React 应用；把 React/DSH 包放进去会重复安装或约束宿主单例版本。
+
 ## 安装
 
 > 当前包名为 `@local/dsh-workspace-context-digest`；旧版 `@local/workspace-context-digest` 已不再更新，请按本节重新安装。
