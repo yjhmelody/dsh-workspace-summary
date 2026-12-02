@@ -6,6 +6,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { FILE_PAGE } from './constants.js'
 import { previewText, topTools } from './extract.js'
 import { formatTime } from './format.js'
+import {
+  averageTtftMs, cacheHitPercent, formatDuration, formatExactTokens, formatPercent,
+  formatTokenCount, formatTps, tokenTotal, type SessionMetrics,
+} from './stats.js'
 import type { Translate } from './locales.js'
 import type { DigestEntry } from './types.js'
 import styles from './digest.module.css'
@@ -14,6 +18,7 @@ export interface SessionCardProps {
   summary: SessionSummary
   entry: DigestEntry | undefined
   status: SessionStatus | undefined
+  metrics: SessionMetrics | undefined
   locale: string | undefined
   busy: boolean
   loadingOlder: boolean
@@ -40,6 +45,7 @@ export function SessionCard({
   summary,
   entry,
   status,
+  metrics,
   locale,
   busy,
   loadingOlder,
@@ -64,6 +70,23 @@ export function SessionCard({
     : entry?.status === 'error' ? t('retry') : t('readOne')
   const files = entry?.status === 'ok' ? entry.digest.files : []
   const visibleFiles = files.slice(0, fileLimit)
+  const usage = metrics?.tokenUsage
+  const stats = metrics?.sessionStats
+  const cacheHit = usage === undefined ? null : formatPercent(cacheHitPercent(usage))
+  const ttft = stats === undefined ? null : averageTtftMs(stats)
+  const ttftText = ttft === null ? null : formatDuration(ttft, t)
+  const tps = stats === undefined ? null : formatTps(stats.decodeTokens, stats.decodeMs, t)
+  const modelTool = stats === undefined || (stats.llmMs === 0 && stats.toolMs === 0)
+    ? null
+    : `${stats.llmMs > 0 ? formatDuration(stats.llmMs, t) : '—'} / ${stats.toolMs > 0 ? formatDuration(stats.toolMs, t) : '—'}`
+  const usageTitle = usage === undefined
+    ? undefined
+    : t('tokenBreakdown', {
+      input: formatExactTokens(usage.uncachedInputTokens, locale),
+      cacheRead: formatExactTokens(usage.cacheReadTokens, locale),
+      cacheWrite: formatExactTokens(usage.cacheWriteTokens, locale),
+      output: formatExactTokens(usage.outputTokens, locale),
+    })
 
   return (
     <article className={styles.card}>
@@ -129,6 +152,46 @@ export function SessionCard({
         </div>
       )}
 
+          {(usage !== undefined || stats !== undefined) && (
+            <div className={styles.sessionMetrics}>
+              {usage !== undefined && (
+                <span className={styles.sessionMetric} title={usageTitle}>
+                  <span className={styles.sessionMetricLabel}>{t('tokens')}</span>
+                  <span className={styles.sessionMetricValue}>{formatTokenCount(tokenTotal(usage))}</span>
+                </span>
+              )}
+              {cacheHit !== null && (
+                <span className={styles.sessionMetric}>
+                  <span className={styles.sessionMetricLabel}>{t('cacheHit')}</span>
+                  <span className={styles.sessionMetricValue}>{cacheHit}</span>
+                </span>
+              )}
+              {stats !== undefined && (
+                <span className={styles.sessionMetric}>
+                  <span className={styles.sessionMetricLabel}>{t('turnsSteps')}</span>
+                  <span className={styles.sessionMetricValue}>{stats.turns} / {stats.steps}</span>
+                </span>
+              )}
+              {modelTool !== null && (
+                <span className={styles.sessionMetric}>
+                  <span className={styles.sessionMetricLabel}>{t('modelTool')}</span>
+                  <span className={styles.sessionMetricValue}>{modelTool}</span>
+                </span>
+              )}
+              {ttftText !== null && (
+                <span className={styles.sessionMetric}>
+                  <span className={styles.sessionMetricLabel}>{t('ttft')}</span>
+                  <span className={styles.sessionMetricValue}>{ttftText}</span>
+                </span>
+              )}
+              {tps !== null && (
+                <span className={styles.sessionMetric}>
+                  <span className={styles.sessionMetricLabel}>{t('decodeSpeed')}</span>
+                  <span className={styles.sessionMetricValue}>{tps}</span>
+                </span>
+              )}
+            </div>
+          )}
       <div className={styles.cardFoot}>
         <button type="button" className={styles.link} onClick={() => onOpen(summary.id)}>{t('open')}</button>
         <button type="button" className={styles.link} disabled={busy} onClick={() => onRead(summary)}>

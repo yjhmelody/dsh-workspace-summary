@@ -2,9 +2,9 @@
 
 [简体中文](README.md) | English
 
-A DSH Web-client plugin that adds **Context digest** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, and the workspace files its tools touched.
+A DSH Web-client plugin that adds **Context digest** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, the workspace files its tools touched, and whole-session statistics plus token usage. The workspace header sums the same figures.
 
-Everything is extracted locally from the Session event window in the browser. The plugin makes no model request, stores nothing, and needs no configuration.
+Everything is read locally in the browser from Session event windows and Host projections. The plugin makes no model request, stores nothing, and needs no configuration.
 
 - Package: `@local/dsh-workspace-context-digest`
 - Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
@@ -18,6 +18,7 @@ Everything is extracted locally from the Session event window in the browser. Th
 3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
 4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.
 5. Choose **Load older** on a card to page through earlier events, and **Show more files** / **Show fewer files** to page the file list.
+6. Read the **Workspace statistics** block for token usage, cache hit, turns/steps, model/tool time, TTFT, and decode speed; every card carries the same figures for its session. Statistics load automatically and do not require a built digest.
 
 Card actions open the session, re-read it, or retry a failed read. A badge marks a session that changed after it was read. The selected workspace, built digests, file pages, and older-event cursor persist while the plugin stays loaded, including across panel switches.
 
@@ -28,6 +29,15 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 - Extracts only readable text and tool metadata: latest human request, latest assistant text, user/assistant message counts, event count, tool calls, tool errors, and every workspace-relative file it can identify. Files are not truncated; cards page them eight at a time, and the Markdown copy includes every loaded file.
 - Absolute paths outside the session's working directory are treated as shared tooling, not workspace context.
 - Never reads attachments, secrets, or files themselves.
+
+## Session statistics and token usage
+
+- The figures come from the Host `sessionStats` and `tokenUsage` projections over the complete durable log, so paging, compaction, or opening only the newest window does not shrink them.
+- Per-session: turns, steps, model time, tool time, first-token latency (TTFT), and decode speed.
+- Token usage: uncached input + cache reads + cache writes + output. Cache hit is the cache-read share of the three prompt-side buckets.
+- The workspace total sums sessions that have values and labels its coverage as **Statistics from N/M sessions**; it never invents missing numbers.
+- On opening, the page calls `ctx.sessions.refreshProjections()` for sessions without complete statistics; existing projections are reused without another request.
+- `sessionStats` is excluded from Session-list summaries and needs one projection read; `tokenUsage` usually arrives with the summary. If neither is available, the card shows digest data only.
 
 ## Install
 
@@ -74,6 +84,7 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 | `src/client/DigestPage.tsx` | Page state machine: workspace choice, build/stop, per-session reads, copy/carry |
 | `src/client/SessionCard.tsx` | One session card, file paging, and **Load older** |
 | `src/client/extract.ts` | Pure event folding, older-page merge, path normalization, preview text, and the retained Session reads |
+| `src/client/stats.ts` | Whole-session stats/token aggregation, cache hit, and formatting |
 | `src/client/markdown.ts` | Copyable Markdown digest |
 | `src/client/locales.ts` | Typed English/Chinese dictionaries |
 | `src/client/digest.module.css` | Panel styles (CSS Modules) |
@@ -81,7 +92,7 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 | `src/client/store.ts` | Selection, digests, file pages, and build progress for the plugin lifetime |
 | `src/client/build.ts` | Batch build controller that survives panel unmounts |
 | `src/client/constants.ts` | Batch and per-page file sizes |
-| `tests/` | Vitest coverage for extraction and Markdown |
+| `tests/` | Vitest coverage for extraction, Markdown, and stats aggregation |
 | `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
 | `lib/` | Generated output (ignored) |
 | `.nvmrc` | Development Node version (24.15.0) |
@@ -100,7 +111,7 @@ The panel registers two slots:
 - `sidebar.panellist` with id `workspace-context-digest` — the sidebar entry and icon.
 - `main` with key `workspace-context-digest` — the page. It receives the standard `useWorkspaces`, `useSessions`, and `useSessionStatus` hooks.
 
-When you build, the page retains each session through `ctx.sessions.using()`, folds the newest event window, and releases the session. **Load older** retains the session again, prepends one older page with `session.loadOlder()`, and merges only the new entries. Selection, digests, file pages, and build progress live in a module-level store, so leaving the panel does not lose them; a plugin reload or app restart resets the state.
+When you build, the page retains each session through `ctx.sessions.using()`, folds the newest event window, and releases the session. **Load older** retains the session again, prepends one older page with `session.loadOlder()`, and merges only the new entries. Statistics come from `ctx.sessions.refreshProjections()` and are independent of the event window. Selection, digests, file pages, and build progress live in a module-level store, so leaving the panel does not lose them; a plugin reload or app restart resets the state.
 
 ## Notes
 
@@ -111,3 +122,4 @@ When you build, the page retains each session through `ctx.sessions.using()`, fo
 - The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.
 - Older events load page by page; until they are loaded, the card says so instead of pretending the digest is complete.
 - Page state is per plugin instance: it survives panel and workspace switches, but not a plugin reload or app restart.
+- Workspace statistics cover the current visible (non-archived, non-subagent) sessions and state their coverage; missing projections are omitted rather than estimated.

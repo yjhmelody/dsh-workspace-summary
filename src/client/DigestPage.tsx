@@ -17,6 +17,10 @@ import { formatTime, messageOf } from './format.js'
 import { digestMarkdown } from './markdown.js'
 import { NS } from './locales.js'
 import { SessionCard } from './SessionCard.js'
+import {
+  aggregateMetrics, averageTtftMs, cacheHitPercent, formatDuration, formatExactTokens,
+  formatPercent, formatTokenCount, formatTps, tokenTotal, type SessionMetrics,
+} from './stats.js'
 import { digestActions, getDigestStore, useDigestStore } from './store.js'
 import styles from './digest.module.css'
 import type { Digest, DigestEntry } from './types.js'
@@ -34,6 +38,7 @@ export interface DigestPageInjected {
     options: { prompt: string; whenDraftExists: 'append' },
   ) => void
   newSession: (workspaceId: WorkspaceView['workspaceId']) => void
+  refreshProjections: (sessionId: SessionId) => Promise<void>
   getLocale: () => string
 }
 
@@ -44,7 +49,7 @@ type DigestPageProps = PropsRuntime<'main'>
 type CopyState = 'idle' | 'ok' | 'fail'
 
 export function DigestPage({
-  t, useWorkspaces, useSessions, useSessionStatus, readSession, openSession, startSession, newSession, getLocale,
+  t, useWorkspaces, useSessions, useSessionStatus, readSession, openSession, startSession, newSession, refreshProjections, getLocale,
 }: DigestPageProps): ReactElement {
   const store = useDigestStore()
   const { selectedWorkspaceId, digests, limits, fileReveal, reading, busySessionId, olderSessionId } = store
@@ -57,6 +62,7 @@ export function DigestPage({
   const archived = useWorkspaces(state => state.archivedSessionIds)
   const phase = useWorkspaces(state => state.phase)
   const byId = useSessions(state => state.byId)
+  const projectionsBySession = useSessions(state => state.projectionsBySession)
   const statuses = useSessionStatus(state => state)
 
   const autoId = useMemo<WorkspaceView['workspaceId'] | null>(() => {
@@ -109,6 +115,43 @@ export function DigestPage({
     }
     return count
   }, [active, byId, archived])
+
+  const requestedStats = useRef<Set<SessionId>>(new Set())
+
+  useEffect(() => {
+    for (const summary of members) {
+      if (requestedStats.current.has(summary.id)) continue
+      requestedStats.current.add(summary.id)
+      const values = projectionsBySession[summary.id]?.values
+      if (values?.tokenUsage !== undefined && values?.sessionStats !== undefined) continue
+      void refreshProjections(summary.id).catch(() => {})
+    }
+  }, [members, projectionsBySession, refreshProjections])
+
+  const metricsBySession = useMemo(() => {
+    const map = new Map<SessionId, SessionMetrics>()
+    for (const summary of members) {
+      const values = projectionsBySession[summary.id]?.values
+      const tokenUsage = values?.tokenUsage ?? summary.projectionValues?.tokenUsage
+      const sessionStats = values?.sessionStats
+      if (tokenUsage !== undefined || sessionStats !== undefined) {
+        map.set(summary.id, {
+          ...(tokenUsage === undefined ? {} : { tokenUsage }),
+          ...(sessionStats === undefined ? {} : { sessionStats }),
+        })
+      }
+    }
+    return map
+  }, [members, projectionsBySession])
+
+  const workspaceMetrics = useMemo(
+    () => aggregateMetrics([...metricsBySession.values()]),
+    [metricsBySession],
+  )
+  const statsLoading = useMemo(
+    () => members.some(summary => projectionsBySession[summary.id]?.state === 'loading'),
+    [members, projectionsBySession],
+  )
 
   const counts = useMemo(() => {
     const map = new Map<WorkspaceView['workspaceId'], number>()
@@ -297,6 +340,25 @@ export function DigestPage({
     ? t('reading', { done: reading.done, total: reading.total })
     : hasDigest ? t('rebuild') : t('generate')
 
+  const workspaceUsage = workspaceMetrics.tokenUsage
+  const workspaceStats = workspaceMetrics.sessionStats
+  const workspaceCache = workspaceUsage === undefined ? null : formatPercent(cacheHitPercent(workspaceUsage))
+  const workspaceTtft = workspaceStats === undefined ? null : averageTtftMs(workspaceStats)
+  const workspaceTtftText = workspaceTtft === null ? null : formatDuration(workspaceTtft, t)
+  const workspaceTps = workspaceStats === undefined ? null : formatTps(workspaceStats.decodeTokens, workspaceStats.decodeMs, t)
+  const workspaceModelTool = workspaceStats === undefined || (workspaceStats.llmMs === 0 && workspaceStats.toolMs === 0)
+    ? null
+    : `${workspaceStats.llmMs > 0 ? formatDuration(workspaceStats.llmMs, t) : '—'} / ${workspaceStats.toolMs > 0 ? formatDuration(workspaceStats.toolMs, t) : '—'}`
+  const workspaceUsageTitle = workspaceUsage === undefined
+    ? undefined
+    : t('tokenBreakdown', {
+      input: formatExactTokens(workspaceUsage.uncachedInputTokens, locale),
+      cacheRead: formatExactTokens(workspaceUsage.cacheReadTokens, locale),
+      cacheWrite: formatExactTokens(workspaceUsage.cacheWriteTokens, locale),
+      output: formatExactTokens(workspaceUsage.outputTokens, locale),
+    })
+  const workspaceCoverageDone = Math.max(workspaceMetrics.tokenCoverage, workspaceMetrics.statsCoverage)
+
   return (
     <div className={styles.page}>
       <div className={styles.head}>
@@ -415,6 +477,57 @@ export function DigestPage({
                 <p className={styles.notice} role="status" aria-live="polite">{notice}</p>
               )}
 
+              {workspaceUsage !== undefined || workspaceStats !== undefined ? (
+                <section className={styles.workspaceStats} aria-label={t('workspaceStats')}>
+                  <div className={styles.workspaceStatsHead}>
+                    <h2 className={styles.sectionTitle}>{t('workspaceStats')}</h2>
+                    <span className={styles.statsCoverage}>
+                      {t('statsCoverage', { done: workspaceCoverageDone, total: members.length })}
+                    </span>
+                  </div>
+                  <div className={styles.metricGrid}>
+                    {workspaceUsage !== undefined && (
+                      <div className={styles.metric} title={workspaceUsageTitle}>
+                        <div className={styles.metricValue}>{formatTokenCount(tokenTotal(workspaceUsage))}</div>
+                        <div className={styles.metricLabel}>{t('tokens')}</div>
+                      </div>
+                    )}
+                    {workspaceCache !== null && (
+                      <div className={styles.metric}>
+                        <div className={styles.metricValue}>{workspaceCache}</div>
+                        <div className={styles.metricLabel}>{t('cacheHit')}</div>
+                      </div>
+                    )}
+                    {workspaceStats !== undefined && (
+                      <div className={styles.metric}>
+                        <div className={styles.metricValue}>{workspaceStats.turns} / {workspaceStats.steps}</div>
+                        <div className={styles.metricLabel}>{t('turnsSteps')}</div>
+                      </div>
+                    )}
+                    {workspaceModelTool !== null && (
+                      <div className={styles.metric}>
+                        <div className={styles.metricValue}>{workspaceModelTool}</div>
+                        <div className={styles.metricLabel}>{t('modelTool')}</div>
+                      </div>
+                    )}
+                    {workspaceTtftText !== null && (
+                      <div className={styles.metric}>
+                        <div className={styles.metricValue}>{workspaceTtftText}</div>
+                        <div className={styles.metricLabel}>{t('ttft')}</div>
+                      </div>
+                    )}
+                    {workspaceTps !== null && (
+                      <div className={styles.metric}>
+                        <div className={styles.metricValue}>{workspaceTps}</div>
+                        <div className={styles.metricLabel}>{t('decodeSpeed')}</div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              ) : statsLoading ? (
+                <p className={styles.hint}>{t('statsLoading')}</p>
+              ) : null}
+
               {reading !== null && (
                 <div className={styles.progress}>
                   <span role="status" aria-live="polite">
@@ -440,6 +553,7 @@ export function DigestPage({
                     summary={summary}
                     entry={digests[summary.id]}
                     status={statuses.get(summary.id)}
+                    metrics={metricsBySession.get(summary.id)}
                     locale={locale}
                     t={t}
                     busy={busySessionId !== null || reading !== null}

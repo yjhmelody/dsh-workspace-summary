@@ -2,7 +2,7 @@
 
 一个 DSH Web 客户端插件：在左侧栏增加「上下文总结」入口，把一个工作区里所有会话的上下文压缩成一页可复查的摘要。
 
-每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件。所有内容都在浏览器内从 Session 事件窗口本地提取，不调用模型、不落盘、无需配置。
+每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件，并展示整会话的「会话统计」与「Token 用量」；工作区顶部再汇总这些数字。所有内容都在浏览器内从 Session 事件窗口和 Host 投影本地读取，不调用模型、不落盘、无需配置。
 
 - 包名：`@local/dsh-workspace-context-digest`
 - 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
@@ -23,6 +23,8 @@
    - 点「加载更早」逐页读取该会话更早的事件；
    - 文件较多时用「再显示 N 个文件」/「收起文件」翻页。
 
+工作区顶部会显示「工作区统计」：Token 用量、缓存命中、轮次/步骤、模型/工具耗时、首字延迟和解码速度。每张会话卡片也会显示同一组单会话统计；统计在打开页面后自动加载，不依赖是否已经生成摘要。
+
 读取过的会话卡片会显示最近需求、最近进展、消息统计、事件数、工具和文件。如果会话在读取后又有新活动，会显示「有新活动」标记。选中的工作区、已生成的摘要、文件展开状态和分页位置会在插件保持加载时一直保留，切换面板再回来不会丢。
 
 ## 读取与跳过
@@ -32,6 +34,15 @@
 - 只提取可读文本和工具元数据：最近一条人类需求、最近一条助手文本、用户/助手消息数、事件数、工具调用、工具错误，以及涉及的工作区相对路径文件。文件列表不截断，卡片按 8 个一组展开，Markdown 复制包含全部已加载文件。
 - 会话工作目录之外的绝对路径视为共享工具或文档，不计入「涉及文件」。
 - 不读取附件内容、密钥或文件本身。
+
+## 会话统计与 Token 用量
+
+- 数据来自 Host 的 `sessionStats` 和 `tokenUsage` 投影，覆盖完整持久化日志；分页、压缩或只打开最新窗口都不会让数字缩水。
+- 单会话统计：轮次、步骤、模型耗时、工具耗时、首字延迟（TTFT）和解码速度。
+- Token 用量：未缓存输入 + 缓存读 + 缓存写 + 输出；缓存命中率按提示侧三个桶计算。
+- 工作区统计把有数据的会话相加，右上角标明「统计来自 N/M 个会话」；覆盖不到的会话不会被估造。
+- 页面打开后会通过 `ctx.sessions.refreshProjections()` 读取列表里还没有完整统计的会话；已有投影会直接复用，不重复请求。
+- `sessionStats` 不在 Session 列表摘要里，因此需要一次投影读取；`tokenUsage` 通常已随摘要到达。两者都不可用时，卡片只显示摘要数据。
 
 ## 安装
 
@@ -91,6 +102,7 @@ pnpm check       # typecheck + lint + test + build
 | `src/client/DigestPage.tsx` | 页面状态机：选工作区、生成/停止、单会话读取、复制/带到新会话 |
 | `src/client/SessionCard.tsx` | 单个会话卡片、文件翻页与「加载更早」 |
 | `src/client/extract.ts` | 纯事件折叠、较旧页合并、路径归一化、预览清理，以及会话读取 |
+| `src/client/stats.ts` | 整会话统计/Token 投影的聚合、缓存命中、格式化 |
 | `src/client/markdown.ts` | 可复制的 Markdown 摘要 |
 | `src/client/locales.ts` | 类型化的中英文字典 |
 | `src/client/digest.module.css` | 面板样式（CSS Modules） |
@@ -98,7 +110,7 @@ pnpm check       # typecheck + lint + test + build
 | `src/client/store.ts` | 插件生命周期内的选择、摘要、文件展开和构建进度 |
 | `src/client/build.ts` | 跨面板存活的批量构建控制器 |
 | `src/client/constants.ts` | 批量大小与文件每页数量 |
-| `tests/` | Vitest：事件折叠、路径处理、预览文本、Markdown |
+| `tests/` | Vitest：事件折叠、路径处理、预览文本、Markdown、统计聚合 |
 | `tsdown.config.ts` | Host ESM 构建 + 带 loader 包装的 Client CJS 构建 |
 | `lib/` | 生成产物（已忽略） |
 | `.nvmrc` | 开发用 Node 版本（24.15.0） |
@@ -120,7 +132,7 @@ window.__ModuleLoader__.load({
 - `sidebar.panellist`，id `workspace-context-digest`：左侧栏入口和图标；
 - `main`，key `workspace-context-digest`：页面本体，接收标准的 `useWorkspaces`、`useSessions`、`useSessionStatus` hooks。
 
-点击生成时，页面通过 `ctx.sessions.using()` 临时 retain 每个会话，先折叠当前最新事件窗口；点「加载更早」时再 `session.loadOlder()` 取一页更早事件并合并，读取完成后释放会话。选中的工作区、摘要、文件展开和构建进度保存在模块级 store 中，所以离开面板不会丢；插件重载或应用重启会重置。
+点击生成时，页面通过 `ctx.sessions.using()` 临时 retain 每个会话，先折叠当前最新事件窗口；点「加载更早」时再 `session.loadOlder()` 取一页更早事件并合并，读取完成后释放会话。统计由 `ctx.sessions.refreshProjections()` 读取 Host 投影，和事件窗口完全分开。选中的工作区、摘要、文件展开和构建进度保存在模块级 store 中，所以离开面板不会丢；插件重载或应用重启会重置。
 
 ## 说明与限制
 
@@ -130,6 +142,7 @@ window.__ModuleLoader__.load({
 - React 保持 18.x，与 DSH 浏览器运行时一致；本次只升级构建/测试工具链，不升级运行时框架。
 - 更早事件按「加载更早」逐页加载；未加载时卡片会提示，不会假装摘要已经完整。
 - 页面状态只保存在当前插件实例内：切换面板/工作区不会丢，但插件重载或应用重启会重置。
+- 工作区统计只汇总当前可见（未归档、非子智能体）会话，并按右上角标注的覆盖数展示；不会为缺失投影编造数字。
 - 未做深色主题、窄屏和屏幕阅读器的专项回归；样式与布局沿用宿主 token 和响应式规则。
 
 ## 相关文件
@@ -138,6 +151,7 @@ window.__ModuleLoader__.load({
 - [tsdown.config.ts](tsdown.config.ts)
 - [tests/extract.spec.ts](tests/extract.spec.ts)
 - [tests/markdown.spec.ts](tests/markdown.spec.ts)
+- [tests/stats.spec.ts](tests/stats.spec.ts)
 - [.nvmrc](.nvmrc)
 - [CHANGELOG.md](CHANGELOG.md)
 

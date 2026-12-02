@@ -38,6 +38,7 @@ export function apply(ctx: Context): void {
       openSession: (sessionId) => { ctx.uiWorkspace.openSession(sessionId) },
       startSession: (workspaceId, options) => { ctx.uiWorkspace.startSession(workspaceId, options) },
       newSession: (workspaceId) => { ctx.uiWorkspace.startSession(workspaceId) },
+      refreshProjections: (sessionId) => ctx.sessions.refreshProjections(sessionId),
       getLocale: () => ctx.locale.getSnapshot().active,
     }),
   }, DigestPage))
