@@ -22,11 +22,14 @@ export interface SessionCardProps {
   locale: string | undefined
   busy: boolean
   loadingOlder: boolean
+  loadingAll: boolean
   fileLimit: number
   t: Translate
   onOpen: (sessionId: SessionId) => void
   onRead: (summary: SessionSummary) => void
   onLoadOlder: (summary: SessionSummary) => void
+  onLoadAll: (summary: SessionSummary) => void
+  onStopLoadAll: () => void
   onRevealFiles: (sessionId: SessionId, count: number) => void
 }
 
@@ -49,11 +52,14 @@ export function SessionCard({
   locale,
   busy,
   loadingOlder,
+  loadingAll,
   fileLimit,
   t,
   onOpen,
   onRead,
   onLoadOlder,
+  onLoadAll,
+  onStopLoadAll,
   onRevealFiles,
 }: SessionCardProps): ReactElement {
   const running = typeof status?.running === 'boolean' ? status.running : summary.running
@@ -198,14 +204,27 @@ export function SessionCard({
           {actionLabel}
         </button>
         {entry?.status === 'ok' && entry.digest.hasOlder && (
-          <button
-            type="button"
-            className={styles.link}
-            disabled={busy}
-            onClick={() => onLoadOlder(summary)}
-          >
-            {loadingOlder ? t('loadingOlder') : t('loadOlder')}
-          </button>
+          <>
+            <button
+              type="button"
+              className={styles.link}
+              disabled={busy}
+              onClick={() => onLoadOlder(summary)}
+            >
+              {loadingOlder ? t('loadingOlder') : t('loadOlder')}
+            </button>
+            <button
+              type="button"
+              className={styles.link}
+              disabled={busy && !loadingAll}
+              onClick={() => {
+                if (loadingAll) onStopLoadAll()
+                else onLoadAll(summary)
+              }}
+            >
+              {loadingAll ? t('stopLoadingAll') : t('loadAll')}
+            </button>
+          </>
         )}
       </div>
     </article>

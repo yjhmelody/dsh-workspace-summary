@@ -17,6 +17,7 @@ export interface DigestStoreState {
   reading: ReadingState | null
   busySessionId: SessionId | null
   olderSessionId: SessionId | null
+  loadAllSessionId: SessionId | null
 }
 
 const initialState: DigestStoreState = {
@@ -27,6 +28,7 @@ const initialState: DigestStoreState = {
   reading: null,
   busySessionId: null,
   olderSessionId: null,
+  loadAllSessionId: null,
 }
 
 let state = initialState
@@ -101,6 +103,10 @@ export const digestActions = {
 
   setOlderSession(sessionId: SessionId | null): void {
     set({ olderSessionId: sessionId })
+  },
+
+  setLoadAllSession(sessionId: SessionId | null): void {
+    set({ loadAllSessionId: sessionId })
   },
 
   setLimit(workspaceId: string, limit: number): void {

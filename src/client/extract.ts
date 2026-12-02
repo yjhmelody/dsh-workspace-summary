@@ -299,3 +299,52 @@ export async function readSessionDigest(
     return foldEvents(durableEvents(olderEntries), cwd, after.hasMore)
   })
 }
+
+/**
+ * Read a Session's complete loaded history by paging backwards in one retained
+ * Session, reporting each merged page so the card can show progress.
+ *
+ * Starts from the Session's current window, so pages already loaded by the
+ * conversation are included without being counted twice.
+ */
+export async function readAllSessionDigest(
+  ctx: SessionDigestContext,
+  sessionId: SessionId,
+  cwd: string | undefined,
+  signal?: AbortSignal,
+  onPage?: (digest: Digest) => void,
+): Promise<Digest> {
+  const options: { source: 'controllerOperation'; signal?: AbortSignal } = { source: 'controllerOperation' }
+  if (signal !== undefined) options.signal = signal
+  return ctx.sessions.using(sessionId, options, async (reference) => {
+    const isAborted = (): boolean => signal?.aborted === true
+    if (isAborted()) throw new Error('aborted')
+    const session = reference.binding.session
+    const eventSource = reference.binding.eventSource
+    const initial = eventSource.getSnapshot()
+    let digest = foldEvents(durableEvents(initial.entries), cwd, initial.hasMore)
+    onPage?.(digest)
+    while (digest.hasOlder) {
+      if (isAborted()) throw new Error('aborted')
+      const before = eventSource.getSnapshot()
+      if (!before.hasMore) {
+        digest = { ...digest, hasOlder: false }
+        onPage?.(digest)
+        break
+      }
+      const cutoff = minimumSeq(before.entries)
+      await session.loadOlder()
+      if (isAborted()) throw new Error('aborted')
+      const after = eventSource.getSnapshot()
+      const olderEntries = cutoff === undefined
+        ? after.entries
+        : after.entries.filter(entry => entry.event.seq < cutoff)
+      const older = foldEvents(durableEvents(olderEntries), cwd, after.hasMore)
+      digest = mergeOlderDigest(digest, older)
+      onPage?.(digest)
+      if (!after.hasMore) break
+      if (older.eventCount === 0) break
+    }
+    return digest
+  })
+}

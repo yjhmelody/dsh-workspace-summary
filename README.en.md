@@ -17,14 +17,14 @@ Everything is read locally in the browser from Session event windows and Host pr
 2. Pick a workspace in the toolbar.
 3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
 4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.
-5. Choose **Load older** on a card to page through earlier events, and **Show more files** / **Show fewer files** to page the file list.
+5. Choose **Load older** to page through earlier events, or **Load all** to fetch every remaining page at once; while loading, the button becomes **Stop loading**. Use **Show more files** / **Show fewer files** to page the file list.
 6. Read the **Workspace statistics** block for token usage, cache hit, turns/steps, model/tool time, TTFT, and decode speed; every card carries the same figures for its session. Statistics load automatically and do not require a built digest.
 
 Card actions open the session, re-read it, or retry a failed read. A badge marks a session that changed after it was read. The selected workspace, built digests, file pages, and older-event cursor persist while the plugin stays loaded, including across panel switches.
 
 ## What it reads and skips
 
-- Reads the newest event window of each non-blank session in the selected workspace; **Load older** pages earlier events one at a time. No eight-page cap.
+- Reads the newest event window of each non-blank session in the selected workspace; **Load older** pages one at a time, and **Load all** fetches the rest in one run. No eight-page cap.
 - Skips archived sessions, subagent-origin sessions, and the provisional blank session.
 - Extracts only readable text and tool metadata: latest human request, latest assistant text, user/assistant message counts, event count, tool calls, tool errors, and every workspace-relative file it can identify. Files are not truncated; cards page them eight at a time, and the Markdown copy includes every loaded file.
 - Absolute paths outside the session's working directory are treated as shared tooling, not workspace context.
@@ -127,6 +127,6 @@ When you build, the page retains each session through `ctx.sessions.using()`, fo
 - Turning the bundle off removes both the sidebar entry and the panel.
 - React stays on 18.x to match the DSH browser runtime; this update only moves the build/test toolchain.
 - The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.
-- Older events load page by page; until they are loaded, the card says so instead of pretending the digest is complete.
+- Older events load page by page or in one **Load all** run; until they are loaded, the card says so instead of pretending the digest is complete. Very long sessions can take several reads, and loading can be stopped.
 - Page state is per plugin instance: it survives panel and workspace switches, but not a plugin reload or app restart.
 - Workspace statistics cover the current visible (non-archived, non-subagent) sessions and state their coverage; missing projections are omitted rather than estimated.

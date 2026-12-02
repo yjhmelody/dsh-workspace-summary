@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-workspace-context-digest",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "description": "Left-sidebar workspace summary with per-session context digests and token statistics for the DSH Web client.",

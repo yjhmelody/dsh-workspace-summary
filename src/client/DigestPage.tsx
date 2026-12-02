@@ -9,7 +9,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { beginBuild, endBuild, stopBuild } from './build.js'
+import { beginBuild, beginLoadAll, endBuild, endLoadAll, stopBuild, stopLoadAll } from './build.js'
 import { copyToClipboard } from './clipboard.js'
 import { BATCH, FILE_PAGE } from './constants.js'
 import { mergeOlderDigest } from './extract.js'
@@ -32,6 +32,12 @@ export interface DigestPageInjected {
     signal?: AbortSignal,
     older?: boolean,
   ) => Promise<Digest>
+  readAllSession: (
+    sessionId: SessionId,
+    cwd: string | undefined,
+    signal?: AbortSignal,
+    onPage?: (digest: Digest) => void,
+  ) => Promise<Digest>
   openSession: (sessionId: SessionId) => void
   startSession: (
     workspaceId: WorkspaceView['workspaceId'],
@@ -49,10 +55,10 @@ type DigestPageProps = PropsRuntime<'main'>
 type CopyState = 'idle' | 'ok' | 'fail'
 
 export function DigestPage({
-  t, useWorkspaces, useSessions, useSessionStatus, readSession, openSession, startSession, newSession, refreshProjections, getLocale,
+  t, useWorkspaces, useSessions, useSessionStatus, readSession, readAllSession, openSession, startSession, newSession, refreshProjections, getLocale,
 }: DigestPageProps): ReactElement {
   const store = useDigestStore()
-  const { selectedWorkspaceId, digests, limits, fileReveal, reading, busySessionId, olderSessionId } = store
+  const { selectedWorkspaceId, digests, limits, fileReveal, reading, busySessionId, olderSessionId, loadAllSessionId } = store
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [notice, setNotice] = useState<string | null>(null)
   const copyTimer = useRef<number | undefined>(undefined)
@@ -286,6 +292,45 @@ export function DigestPage({
         digestActions.setOlderSession(null)
         digestActions.setBusySession(null)
       })
+  }
+
+
+  const loadAll = (summary: SessionSummary): void => {
+    const snapshot = getDigestStore()
+    const entry = snapshot.digests[summary.id]
+    if (entry?.status !== 'ok' || !entry.digest.hasOlder) return
+    if (snapshot.reading !== null || snapshot.busySessionId !== null) return
+    const controller = beginLoadAll()
+    if (controller === null) return
+    digestActions.setBusySession(summary.id)
+    digestActions.setLoadAllSession(summary.id)
+    void (async () => {
+      try {
+        const final = await readAllSession(summary.id, summary.cwd, controller.signal, (next) => {
+          const current = getDigestStore().digests[summary.id]
+          if (current?.status === 'ok') {
+            digestActions.setDigest(summary.id, { ...current, digest: next })
+          }
+        })
+        if (controller.signal.aborted) return
+        const current = getDigestStore().digests[summary.id]
+        if (current?.status === 'ok') {
+          digestActions.setDigest(summary.id, { ...current, digest: final })
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          flash(t('failed', { message: messageOf(error) }))
+        }
+      } finally {
+        digestActions.setLoadAllSession(null)
+        digestActions.setBusySession(null)
+        endLoadAll(controller)
+      }
+    })()
+  }
+
+  const stopLoadingAll = (): void => {
+    stopLoadAll()
   }
 
   const markdown = (): string => {
@@ -558,10 +603,13 @@ export function DigestPage({
                     t={t}
                     busy={busySessionId !== null || reading !== null}
                     loadingOlder={olderSessionId === summary.id}
+                    loadingAll={loadAllSessionId === summary.id}
                     fileLimit={fileReveal[summary.id] ?? FILE_PAGE}
                     onOpen={openSession}
                     onRead={readOne}
                     onLoadOlder={loadOlder}
+                    onLoadAll={loadAll}
+                    onStopLoadAll={stopLoadingAll}
                     onRevealFiles={(sessionId, count) => { digestActions.setFileReveal(sessionId, count) }}
                   />
                 ))}
