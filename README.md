@@ -1,22 +1,55 @@
 # DSH 工作区汇总
 
+<p align="center">
+  <img src="docs/preview.svg" alt="DSH 工作区汇总：会话摘要、会话统计与 Token 用量" width="1000" />
+</p>
+
+<p align="center"><strong>把工作区里的会话，压缩成一页可复查的汇总。</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.7%20%E5%BE%85%E5%8F%91%E5%B8%83-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.7 待发布" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C" alt="DSH 0.2.2-rc.5 Web" /></a>
+  <a href="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml"><img src="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EAB45C" alt="MIT" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Node-%3E%3D24.9-339933?logo=node.js&amp;logoColor=white" alt="Node.js >=24.9" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 7" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&amp;logoColor=white" alt="React 18" /></a>
+  <a href="https://github.com/yjhmelody/dsh-workspace-summary"><img src="https://img.shields.io/badge/GitHub-yjhmelody%2Fdsh--workspace--summary-181717?logo=github&amp;logoColor=white" alt="GitHub" /></a>
+</p>
+
+<p align="center">
+  <a href="#功能">功能</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#使用">使用</a> ·
+  <a href="#会话统计与-token-用量">统计</a> ·
+  <a href="docs/compatibility.md">兼容性</a> ·
+  <a href="CHANGELOG.md">更新记录</a> ·
+  <a href="README.en.md">English</a>
+</p>
+
 一个 DSH Web 客户端插件：在左侧栏增加「工作区汇总」入口，把一个工作区里所有会话的上下文压缩成一页可复查的摘要，并汇总会话统计与 Token 用量。
 
 每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件，并展示整会话的「会话统计」与「Token 用量」；工作区顶部再汇总这些数字。所有内容都在浏览器内从 Session 事件窗口和 Host 投影本地读取，不调用模型、不落盘、无需配置。
 
-- 包名：`dsh-workspace-summary`
-- 仓库：https://github.com/yjhmelody/dsh-workspace-summary
-- 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
-- 技术栈：TypeScript 7、React 18 TSX、tsdown 0.23、Vitest 5、oxlint、Lightning CSS（CSS Modules）
-- 界面语言：简体中文、English（跟随 DSH 语言）
+包名 `dsh-workspace-summary` · 仓库 [yjhmelody/dsh-workspace-summary](https://github.com/yjhmelody/dsh-workspace-summary) · 界面语言：简体中文 / English。
 
-![侧栏入口与摘要页面示意](docs/preview.svg)
+## 功能
+
+- **会话摘要**：最近需求、最近进展、消息与工具调用、工具错误、涉及文件。
+- **完整历史，不设硬上限**：先读最新事件窗口；可以「加载更早」一页页翻，也可以「加载全部」一次读完并中途停止。
+- **会话统计**：轮次、步骤、模型耗时、工具耗时、首字延迟（TTFT）、解码速度。
+- **Token 用量**：未缓存输入、缓存读、缓存写、输出和缓存命中率。
+- **工作区汇总**：把有统计数据的会话相加，并在右上角标明「统计来自 N/M 个会话」。
+- **状态保留**：选中的工作区、已生成摘要、文件展开状态和加载进度在插件生命周期内保留。
+- **本地无模型**：只读取 Session 事件窗口和 Host 投影，不调用模型；`session-stats` / `token-meter` 只用于类型。
+- **可发布**：MIT 许可证，npm 包名 `dsh-workspace-summary`，带 `prepack` / `prepublishOnly` 发布检查。
 
 ## 使用
 
+
 1. 点击左侧栏「工作区汇总」（在会话浏览区上方）。
 2. 在顶部选择一个工作区。
-3. 点击「生成总结」。会话会按顺序读取，读取过程中可点「停止」。
+3. 点击「生成汇总」。会话会按顺序读取，读取过程中可点「停止」。
 4. 完成后可以：
    - 点「复制 Markdown」复制整份摘要；
    - 点「带到新会话」把摘要作为提示词放进该工作区的新会话草稿；
@@ -57,9 +90,17 @@
 
 > 包名为 `dsh-workspace-summary`。旧版 `@local/dsh-workspace-context-digest` 已停止更新；请按本节重新安装。
 
-发布后可以直接从 npm 安装，不需要本地构建：
+发布后可以直接从 npm 安装，不需要本地构建。按宿主 profile 选择：
 
-- 在 DSH 中打开「插件 → 添加插件」，输入 `dsh-workspace-summary`。
+```sh
+# Desktop
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+
+# Web
+dsh plugin --profile web add dsh-workspace-summary@0.1.7
+```
+
+安装后重启 DSH。也可以在「插件 → 添加插件」中直接输入包名。
 
 本地开发时先构建，再安装目录：
 
@@ -77,6 +118,22 @@ pnpm build
 - `lib/client.js`：浏览器半部（CJS，带 `window.__ModuleLoader__` 包装）。
 
 `lib/` 是构建产物，已在 `.gitignore` 中忽略。新 clone 的仓库必须先 `pnpm install && pnpm build` 再安装。React 和 `react/jsx-runtime` 不打包，运行时由 DSH 浏览器模块表提供。
+
+## 更新与卸载
+
+安装与宿主匹配的版本后重启 DSH：
+
+```sh
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+```
+
+卸载：
+
+```sh
+dsh plugin --profile desktop remove dsh-workspace-summary
+```
+
+Web 用户将 `desktop` 换成 `web`。插件不写持久化数据；已生成的摘要和页面状态只存在于当前插件实例内。
 
 ## 发布
 
@@ -165,6 +222,13 @@ window.__ModuleLoader__.load({
 - 工作区统计只汇总当前可见（未归档、非子智能体）会话，并按右上角标注的覆盖数展示；不会为缺失投影编造数字。
 - 未做深色主题、窄屏和屏幕阅读器的专项回归；样式与布局沿用宿主 token 和响应式规则。
 
+## 帮助与贡献
+
+- [报告问题](https://github.com/yjhmelody/dsh-workspace-summary/issues)
+- [兼容性](docs/compatibility.md)
+- [更新记录](CHANGELOG.md)
+- [English README](README.en.md)
+
 ## 相关文件
 
 - [package.json](package.json)
@@ -173,6 +237,7 @@ window.__ModuleLoader__.load({
 - [tests/markdown.spec.ts](tests/markdown.spec.ts)
 - [tests/stats.spec.ts](tests/stats.spec.ts)
 - [LICENSE](LICENSE)
+- [兼容性](docs/compatibility.md)
 - [.nvmrc](.nvmrc)
 - [CHANGELOG.md](CHANGELOG.md)
 

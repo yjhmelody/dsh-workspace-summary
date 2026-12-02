@@ -1,22 +1,55 @@
 # DSH workspace summary
 
-[简体中文](README.md) | English
+<p align="center">
+  <img src="docs/preview.svg" alt="DSH workspace summary: session digests, session statistics, and token usage" width="1000" />
+</p>
+
+<p align="center"><strong>Turn a workspace's sessions into one reviewable summary.</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.7%20pending-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.7 pending" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C" alt="DSH 0.2.2-rc.5 Web" /></a>
+  <a href="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml"><img src="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EAB45C" alt="MIT" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Node-%3E%3D24.9-339933?logo=node.js&amp;logoColor=white" alt="Node.js >=24.9" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 7" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&amp;logoColor=white" alt="React 18" /></a>
+  <a href="https://github.com/yjhmelody/dsh-workspace-summary"><img src="https://img.shields.io/badge/GitHub-yjhmelody%2Fdsh--workspace--summary-181717?logo=github&amp;logoColor=white" alt="GitHub" /></a>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#use-it">Usage</a> ·
+  <a href="#session-statistics-and-token-usage">Stats</a> ·
+  <a href="docs/compatibility.md">Compatibility</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="README.md">中文</a>
+</p>
 
 A DSH Web-client plugin that adds **Workspace summary** to the left sidebar. It condenses every session in one workspace into a single reviewable page: each session's latest request and latest result, message and tool-call counts, the workspace files its tools touched, and whole-session statistics plus token usage. The workspace header sums the same figures.
 
 Everything is read locally in the browser from Session event windows and Host projections. The plugin makes no model request, stores nothing, and needs no configuration.
 
-- Package: `dsh-workspace-summary`
-- Repository: https://github.com/yjhmelody/dsh-workspace-summary
-- Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
-- Build: TypeScript 7, React 18 TSX, tsdown 0.23, Vitest 5, oxlint, CSS Modules via Lightning CSS
-- UI languages: English, Simplified Chinese
+Package `dsh-workspace-summary` · Repository [yjhmelody/dsh-workspace-summary](https://github.com/yjhmelody/dsh-workspace-summary) · UI languages: English / Simplified Chinese.
+
+## Features
+
+- **Session digest**: latest request and result, message/tool counts, tool errors, and touched files.
+- **Complete history, no hard cap**: read the newest window first, then **Load older** page by page or **Load all** at once; loading can be stopped.
+- **Session statistics**: turns, steps, model time, tool time, first-token latency (TTFT), and decode speed.
+- **Token usage**: uncached input, cache reads, cache writes, output, and cache-hit rate.
+- **Workspace totals**: sums sessions with available statistics and labels coverage as **Statistics from N/M sessions**.
+- **Persistent page state**: selected workspace, built digests, file pages, and loading progress survive panel switches for the plugin lifetime.
+- **Local, no model**: reads only Session event windows and Host projections; `session-stats` / `token-meter` are type-only imports.
+- **Publishable**: MIT license, npm name `dsh-workspace-summary`, with `prepack` / `prepublishOnly` checks.
 
 ## Use it
 
+
 1. In the left sidebar, choose **Workspace summary** (above the session browser).
 2. Pick a workspace in the toolbar.
-3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
+3. Choose **Build summary**. Sessions are read one at a time; **Stop** cancels the run.
 4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.
 5. Choose **Load older** to page through earlier events, or **Load all** to fetch every remaining page at once; while loading, the button becomes **Stop loading**. Use **Show more files** / **Show fewer files** to page the file list.
 6. Read the **Workspace statistics** block for token usage, cache hit, turns/steps, model/tool time, TTFT, and decode speed; every card carries the same figures for its session. Statistics load automatically and do not require a built digest.
@@ -49,14 +82,25 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 
 ## Install
 
-The published package can be installed from npm. For local development, build it once and install the directory:
+The published package can be installed from npm. Choose the host profile:
+
+```sh
+# Desktop
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+
+# Web
+dsh plugin --profile web add dsh-workspace-summary@0.1.7
+```
+
+Restart DSH after installation. You can also open **Plugins → Add plugin** and enter the package name.
+
+For local development, build once and install the directory:
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-- Published package: in DSH open **Plugins → Add plugin** and enter `dsh-workspace-summary`.
 - Local build: choose this directory in **Plugins → Add plugin**, or call the plugin manager tool `install_bundle` with this directory as the target.
 
 `pnpm build` compiles the Host half to `lib/index.js` and the browser half to `lib/client.js`. The client file is wrapped for `window.__ModuleLoader__` with the package name as its loader id; React and `react/jsx-runtime` stay external and come from the DSH browser module table. `lib/` is generated and ignored by git, so a fresh checkout must build before installation.
@@ -69,6 +113,22 @@ npm publish --access public
 ```
 
 `prepublishOnly` runs `npm run check` (types, lint, tests, build), and `prepack` guarantees `lib/` is inside the tarball. Use `npm pack --dry-run` to inspect the package. The current name is `dsh-workspace-summary`; confirm the npm account owns it before the first publish.
+
+## Update and uninstall
+
+Install the version matching your host, then restart DSH:
+
+```sh
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+```
+
+Remove:
+
+```sh
+dsh plugin --profile desktop remove dsh-workspace-summary
+```
+
+Web users replace `desktop` with `web`. The plugin writes no persistent data; built summaries and page state live only for the current plugin instance.
 
 ## Develop
 
@@ -140,6 +200,13 @@ When you build, the page retains each session through `ctx.sessions.using()`, fo
 - Older events load page by page or in one **Load all** run; until they are loaded, the card says so instead of pretending the digest is complete. Very long sessions can take several reads, and loading can be stopped.
 - Page state is per plugin instance: it survives panel and workspace switches, but not a plugin reload or app restart.
 - Workspace statistics cover the current visible (non-archived, non-subagent) sessions and state their coverage; missing projections are omitted rather than estimated.
+
+## Help and contributing
+
+- [Report an issue](https://github.com/yjhmelody/dsh-workspace-summary/issues)
+- [Compatibility](docs/compatibility.md)
+- [Changelog](CHANGELOG.md)
+- [中文 README](README.md)
 
 ## License
 
