@@ -7,4 +7,4 @@
  */
 
 /** Register nothing on the Host; the Client module owns the panel. */
-export function apply() {}
+export function apply(): void {}

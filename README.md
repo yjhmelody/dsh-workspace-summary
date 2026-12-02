@@ -4,8 +4,9 @@ A DSH Web-client plugin that adds **Context digest** to the left sidebar. It con
 
 Everything is extracted locally from the Session event window in the browser. The plugin makes no model request, stores nothing, and needs no configuration.
 
-- Package: `@local/workspace-context-digest`
-- Host: DSH Desktop / Web client (`dsh.client` platform `web`)
+- Package: `@local/dsh-workspace-context-digest`
+- Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
+- Build: TypeScript, React TSX, tsdown, CSS Modules via Lightning CSS
 - UI languages: English, Simplified Chinese
 
 ## Use it
@@ -26,34 +27,61 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 
 ## Install
 
-This is a local DSH bundle, not a published package. Install the directory itself:
+This is a local DSH bundle. Build it once, then install the directory:
+
+```sh
+pnpm install
+pnpm build
+```
 
 - In DSH, open **Plugins → Add plugin** and choose this directory, or
 - From an agent/session with the plugin manager tool, call `install_bundle` with this directory as the target.
 
-There is no build step: the browser half is the plain `client.js` module that `dsh.client` loads. After installation the plugin appears in **Plugins** and contributes the sidebar entry.
+`pnpm build` compiles the Host half to `lib/index.js` and the browser half to `lib/client.js`. The client file is wrapped for `window.__ModuleLoader__` with the package name as its loader id; React and `react/jsx-runtime` stay external and come from the DSH browser module table. `lib/` is generated and ignored by git, so a fresh checkout must build before installation.
 
 ## Develop
 
 ```sh
-npm run check   # node --check for index.js and client.js
+pnpm typecheck   # tsc --noEmit
+pnpm lint        # oxlint --deny-warnings src tests
+pnpm test        # vitest run
+pnpm build       # tsdown
+pnpm check       # typecheck + test + build
 ```
 
-- Edit `client.js` for the page, icon, extraction, and locale dictionaries.
-- Edit `locale/en.json` and `locale/zh.json` for the inventory title, description, and detail document.
-- Edit `docs/DETAIL.md`, `docs/DETAIL.zh.md`, and `docs/preview.svg` for the plugin detail page illustration.
-- Reload the bundle (disable/enable it in **Plugins**) or reload the Web page to pick up client changes. Reloading the bundle resets its in-page state.
+After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload the Web page. Reloading the bundle resets the page's in-memory digests.
 
-The client half is intentionally one file: DSH loads it as a single dynamic module through `window.__ModuleLoader__`, so there are no local imports or bundler in the loop.
+### Source layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/host/index.ts` | Host half; no services, keeps the inventory entry |
+| `src/client/index.tsx` | Client entry: dictionaries, stylesheet, `main` and `sidebar.panellist` registrations |
+| `src/client/DigestPage.tsx` | Page state machine: workspace choice, build/stop, per-session reads, copy/carry |
+| `src/client/SessionCard.tsx` | One session card and its digest preview |
+| `src/client/extract.ts` | Pure event folding, path normalization, preview text, and the one retained Session read |
+| `src/client/markdown.ts` | Copyable Markdown digest |
+| `src/client/locales.ts` | Typed English/Chinese dictionaries |
+| `src/client/digest.module.css` | Panel styles (CSS Modules) |
+| `src/client/style-lifecycle.ts` | One stylesheet tag, removed when the bundle unmounts |
+| `tests/` | Vitest coverage for extraction and Markdown |
+| `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
+| `lib/` | Generated output (ignored) |
 
 ## How it works
+
+The browser half is a compiled client package. `tsdown` emits one CJS chunk wrapped as:
+
+```js
+window.__ModuleLoader__.load({ id: '@local/dsh-workspace-context-digest', factory: (require) => { ... return module.exports } })
+```
 
 The panel registers two slots:
 
 - `sidebar.panellist` with id `workspace-context-digest` — the sidebar entry and icon.
 - `main` with key `workspace-context-digest` — the page. It receives the standard `useWorkspaces`, `useSessions`, and `useSessionStatus` hooks.
 
-When you build, the page retains each session through `ctx.sessions.using()`, pages the recent event window with `session.loadOlder()`, folds text and tool events, and releases the session. Nothing is persisted; the digests live in the page until it unmounts.
+When you build, the page retains each session through `ctx.sessions.using()`, pages the recent event window with `session.loadOlder()`, folds text and tool events with a pure function, and releases the session. Nothing is persisted; the digests live in the page until it unmounts.
 
 ## Notes
 
@@ -61,16 +89,3 @@ When you build, the page retains each session through `ctx.sessions.using()`, pa
 - The page follows the host theme tokens, locale, and sidebar width.
 - Turning the bundle off removes both the sidebar entry and the panel.
 - The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.
-
-## Layout
-
-| Path | Purpose |
-| --- | --- |
-| `package.json` | Bundle manifest, `dsh.client` declaration, check script |
-| `cordis.patch.yml` | Inserts the bundle row |
-| `index.js` | Host half (no services; keeps the inventory entry) |
-| `client.js` | Browser half: sidebar icon, panel, local event extraction, locales |
-| `locale/*.json` | Plugin title, description, detail documents |
-| `docs/` | Detail documents and their illustration |
-| `icon.svg` | Plugin inventory icon |
-| `CHANGELOG.md` | Release history |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+- Rewrite the plugin as a TypeScript project with tsdown, React TSX, and CSS Modules, and rename the package to `@local/dsh-workspace-context-digest`.
+- Split the browser half into typed modules for extraction, Markdown, formatting, styles, the page, and the session card.
+- Add Vitest coverage for event folding, path normalization, preview text, and Markdown output.
+- Add typecheck, lint, test, and build scripts; keep `lib/` as generated output.
+- Keep the shipped behavior: left-sidebar Context digest entry, local extraction, per-session cards, Markdown copy, carry-to-new-session, stop/progress, and workspace switching.
+
 ## 1.0.0
 
 - Add the **Context digest** entry to the DSH Web client's left sidebar.
