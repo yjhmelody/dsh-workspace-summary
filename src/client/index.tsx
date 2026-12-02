@@ -13,6 +13,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { DigestPage, type DigestPageInjected } from './DigestPage.js'
+import { stopBuild } from './build.js'
 import { PanelIcon } from './PanelIcon.js'
 import { readSessionDigest } from './extract.js'
 import { NS, en, zh } from './locales.js'
@@ -25,6 +26,7 @@ export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace'] as const
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'workspace-context-digest: dictionaries')
   ctx.effect(() => acquireDigestStyle(), 'workspace-context-digest: stylesheet')
+  ctx.effect(() => () => { stopBuild() }, 'workspace-context-digest: build lifetime')
   const t = ctx.locale.bind(NS)
 
   ctx.slots.inject('main', () => ctx.slots.register({
@@ -32,7 +34,7 @@ export function apply(ctx: Context): void {
     key: PANEL_ID,
     locale: NS,
     inject: (): DigestPageInjected => ({
-      readSession: (sessionId, cwd, signal) => readSessionDigest(ctx, sessionId, cwd, signal),
+      readSession: (sessionId, cwd, signal, older) => readSessionDigest(ctx, sessionId, cwd, signal, older),
       openSession: (sessionId) => { ctx.uiWorkspace.openSession(sessionId) },
       startSession: (workspaceId, options) => { ctx.uiWorkspace.startSession(workspaceId, options) },
       newSession: (workspaceId) => { ctx.uiWorkspace.startSession(workspaceId) },

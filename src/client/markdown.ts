@@ -51,11 +51,12 @@ export function digestMarkdown(
       lines.push('- ' + t('latestResult') + ': ' + oneLine(digest.latestResult))
     }
     lines.push('- ' + t('messageCount', { user: digest.humanCount, assistant: digest.assistantCount }))
+    lines.push('- ' + t('eventsLoaded', { n: digest.eventCount }))
     if (digest.toolCount > 0) lines.push('- ' + t('tools') + ': ' + topTools(digest).join(', '))
     if (digest.files.length > 0) {
       lines.push('- ' + t('files') + ': ' + digest.files.map(file => '`' + file + '`').join(', '))
     }
-    if (digest.truncated) lines.push('- ' + t('partial'))
+    if (digest.hasOlder) lines.push('- ' + t('olderNotLoaded'))
     lines.push('')
   })
   return lines.join('\n')

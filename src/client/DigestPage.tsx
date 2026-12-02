@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-
 import type {
   InjectFace, PropsLocale, PropsRuntime,
 } from '@deepseek-ai/dsh-client-ui-slots'
@@ -10,18 +9,25 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { beginBuild, endBuild, stopBuild } from './build.js'
 import { copyToClipboard } from './clipboard.js'
+import { BATCH, FILE_PAGE } from './constants.js'
+import { mergeOlderDigest } from './extract.js'
 import { formatTime, messageOf } from './format.js'
 import { digestMarkdown } from './markdown.js'
 import { NS } from './locales.js'
 import { SessionCard } from './SessionCard.js'
+import { digestActions, getDigestStore, useDigestStore } from './store.js'
 import styles from './digest.module.css'
-import type { Digest, DigestMap, ReadingState } from './types.js'
-
-const BATCH = 12
+import type { Digest, DigestEntry } from './types.js'
 
 export interface DigestPageInjected {
-  readSession: (sessionId: SessionId, cwd: string | undefined, signal?: AbortSignal) => Promise<Digest>
+  readSession: (
+    sessionId: SessionId,
+    cwd: string | undefined,
+    signal?: AbortSignal,
+    older?: boolean,
+  ) => Promise<Digest>
   openSession: (sessionId: SessionId) => void
   startSession: (
     workspaceId: WorkspaceView['workspaceId'],
@@ -40,24 +46,18 @@ type CopyState = 'idle' | 'ok' | 'fail'
 export function DigestPage({
   t, useWorkspaces, useSessions, useSessionStatus, readSession, openSession, startSession, newSession, getLocale,
 }: DigestPageProps): ReactElement {
+  const store = useDigestStore()
+  const { selectedWorkspaceId, digests, limits, fileReveal, reading, busySessionId, olderSessionId } = store
+  const [copyState, setCopyState] = useState<CopyState>('idle')
+  const [notice, setNotice] = useState<string | null>(null)
+  const copyTimer = useRef<number | undefined>(undefined)
+  const noticeTimer = useRef<number | undefined>(undefined)
   const locale = getLocale()
   const items = useWorkspaces(state => state.items)
   const archived = useWorkspaces(state => state.archivedSessionIds)
   const phase = useWorkspaces(state => state.phase)
   const byId = useSessions(state => state.byId)
   const statuses = useSessionStatus(state => state)
-
-  const [picked, setPicked] = useState<WorkspaceView['workspaceId'] | undefined>(undefined)
-  const [digests, setDigests] = useState<DigestMap>({})
-  const [reading, setReading] = useState<ReadingState | null>(null)
-  const [limit, setLimit] = useState(BATCH)
-  const [busyId, setBusyId] = useState<SessionId | null>(null)
-  const [copyState, setCopyState] = useState<CopyState>('idle')
-  const [notice, setNotice] = useState<string | null>(null)
-  const readingRef = useRef(false)
-  const abortRef = useRef<AbortController | null>(null)
-  const copyTimer = useRef<number | undefined>(undefined)
-  const noticeTimer = useRef<number | undefined>(undefined)
 
   const autoId = useMemo<WorkspaceView['workspaceId'] | null>(() => {
     let bestId: WorkspaceView['workspaceId'] | null = null
@@ -77,10 +77,11 @@ export function DigestPage({
   }, [items, byId])
 
   const active = useMemo<WorkspaceView | null>(() => {
-    const wanted = picked ?? autoId
+    const wanted = (selectedWorkspaceId ?? autoId) as WorkspaceView['workspaceId'] | null
     return items.find(item => item.workspaceId === wanted) ?? items[0] ?? null
-  }, [items, picked, autoId])
+  }, [items, selectedWorkspaceId, autoId])
   const activeId = active?.workspaceId ?? null
+  const limit = active === null ? BATCH : (limits[active.workspaceId] ?? BATCH)
 
   const members = useMemo<readonly SessionSummary[]>(() => {
     if (active === null) return []
@@ -128,18 +129,11 @@ export function DigestPage({
   }, [items, byId, archived])
 
   useEffect(() => {
-    abortRef.current?.abort()
-    abortRef.current = null
-    readingRef.current = false
-    setLimit(BATCH)
-    setBusyId(null)
     setCopyState('idle')
-    setReading(null)
     setNotice(null)
   }, [activeId])
 
   useEffect(() => () => {
-    abortRef.current?.abort()
     if (copyTimer.current !== undefined) window.clearTimeout(copyTimer.current)
     if (noticeTimer.current !== undefined) window.clearTimeout(noticeTimer.current)
   }, [])
@@ -167,15 +161,10 @@ export function DigestPage({
   }
 
   const runTargets = async (targets: readonly SessionSummary[]): Promise<void> => {
-    const controller = new AbortController()
-    abortRef.current = controller
-    readingRef.current = true
-    setDigests((previous) => {
-      const next = { ...previous }
-      for (const summary of targets) next[summary.id] = { status: 'pending' }
-      return next
-    })
-    setReading({ done: 0, total: targets.length })
+    const controller = beginBuild()
+    if (controller === null) return
+    digestActions.setReading({ done: 0, total: targets.length })
+    for (const summary of targets) digestActions.setDigest(summary.id, { status: 'pending' })
     let done = 0
     let aborted = false
     for (const summary of targets) {
@@ -189,69 +178,71 @@ export function DigestPage({
           aborted = true
           break
         }
-        setDigests(previous => ({
-          ...previous,
-          [summary.id]: { status: 'ok', digest, readAt: Date.now() },
-        }))
+        digestActions.setDigest(summary.id, { status: 'ok', digest, readAt: Date.now() })
       } catch (error) {
         if (controller.signal.aborted) {
           aborted = true
           break
         }
-        setDigests(previous => ({
-          ...previous,
-          [summary.id]: { status: 'error', message: messageOf(error) },
-        }))
+        digestActions.setDigest(summary.id, { status: 'error', message: messageOf(error) })
       }
       done += 1
-      setReading({ done, total: targets.length })
+      digestActions.setReading({ done, total: targets.length })
     }
-    setDigests((previous) => {
-      let changed = false
-      const next = { ...previous }
-      for (const key of Object.keys(next)) {
-        if (next[key]?.status === 'pending') {
-          delete next[key]
-          changed = true
-        }
-      }
-      return changed ? next : previous
-    })
-    readingRef.current = false
-    abortRef.current = null
-    setReading(null)
+    digestActions.clearPending(targets.map(summary => summary.id))
+    endBuild(controller)
+    digestActions.setReading(null)
     if (aborted) flash(t('stopped', { done, total: targets.length }))
   }
 
   const generate = (): void => {
-    if (readingRef.current || busyId !== null || active === null) return
+    if (reading !== null || busySessionId !== null || active === null) return
     const targets = members.slice(0, limit)
     if (targets.length === 0) return
     void runTargets(targets)
   }
 
   const stop = (): void => {
-    abortRef.current?.abort()
+    stopBuild()
   }
 
   const readOne = (summary: SessionSummary): void => {
-    if (readingRef.current || busyId !== null) return
-    setBusyId(summary.id)
-    setDigests(previous => ({ ...previous, [summary.id]: { status: 'pending' } }))
+    const snapshot = getDigestStore()
+    if (snapshot.reading !== null || snapshot.busySessionId !== null) return
+    digestActions.setBusySession(summary.id)
+    digestActions.setDigest(summary.id, { status: 'pending' })
     readSession(summary.id, summary.cwd)
       .then((digest) => {
-        setDigests(previous => ({
-          ...previous,
-          [summary.id]: { status: 'ok', digest, readAt: Date.now() },
-        }))
+        digestActions.setDigest(summary.id, { status: 'ok', digest, readAt: Date.now() })
       })
       .catch((error: unknown) => {
-        setDigests(previous => ({
-          ...previous,
-          [summary.id]: { status: 'error', message: messageOf(error) },
-        }))
+        digestActions.setDigest(summary.id, { status: 'error', message: messageOf(error) })
       })
-      .finally(() => { setBusyId(null) })
+      .finally(() => { digestActions.setBusySession(null) })
+  }
+
+  const loadOlder = (summary: SessionSummary): void => {
+    const snapshot = getDigestStore()
+    const entry = snapshot.digests[summary.id]
+    if (entry?.status !== 'ok' || !entry.digest.hasOlder) return
+    if (snapshot.reading !== null || snapshot.busySessionId !== null) return
+    digestActions.setBusySession(summary.id)
+    digestActions.setOlderSession(summary.id)
+    readSession(summary.id, summary.cwd, undefined, true)
+      .then((older) => {
+        const current = getDigestStore().digests[summary.id]
+        if (current?.status !== 'ok') return
+        const merged: DigestEntry = {
+          ...current,
+          digest: mergeOlderDigest(current.digest, older),
+        }
+        digestActions.setDigest(summary.id, merged)
+      })
+      .catch((error: unknown) => { flash(t('failed', { message: messageOf(error) })) })
+      .finally(() => {
+        digestActions.setOlderSession(null)
+        digestActions.setBusySession(null)
+      })
   }
 
   const markdown = (): string => {
@@ -320,7 +311,7 @@ export function DigestPage({
               aria-label={t('workspace')}
               value={active?.workspaceId ?? ''}
               disabled={items.length === 0 || reading !== null}
-              onChange={(event) => { setPicked(event.target.value as WorkspaceView['workspaceId']) }}
+              onChange={(event) => { digestActions.selectWorkspace(event.target.value) }}
             >
               {items.map((workspace) => {
                 const count = counts.get(workspace.workspaceId) ?? 0
@@ -335,7 +326,7 @@ export function DigestPage({
           <button
             type="button"
             className={`${styles.button} ${styles.primary}`}
-            disabled={active === null || members.length === 0 || reading !== null || busyId !== null}
+            disabled={active === null || members.length === 0 || reading !== null || busySessionId !== null}
             aria-busy={reading !== null ? 'true' : undefined}
             onClick={generate}
           >
@@ -451,9 +442,13 @@ export function DigestPage({
                     status={statuses.get(summary.id)}
                     locale={locale}
                     t={t}
-                    busy={busyId === summary.id || reading !== null}
+                    busy={busySessionId !== null || reading !== null}
+                    loadingOlder={olderSessionId === summary.id}
+                    fileLimit={fileReveal[summary.id] ?? FILE_PAGE}
                     onOpen={openSession}
                     onRead={readOne}
+                    onLoadOlder={loadOlder}
+                    onRevealFiles={(sessionId, count) => { digestActions.setFileReveal(sessionId, count) }}
                   />
                 ))}
               </div>
@@ -462,7 +457,11 @@ export function DigestPage({
                 <button
                   type="button"
                   className={styles.link}
-                  onClick={() => { setLimit(value => Math.min(members.length, value + BATCH)) }}
+                  onClick={() => {
+                    if (active !== null) {
+                      digestActions.setLimit(active.workspaceId, Math.min(members.length, limit + BATCH))
+                    }
+                  }}
                 >
                   {t('loadMore', { n: Math.min(BATCH, members.length - limit) })}
                 </button>

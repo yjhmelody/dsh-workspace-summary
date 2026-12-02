@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clip, foldEvents, normalizePath, previewText, textOf, topTools, type DigestEvent,
+  clip, foldEvents, mergeOlderDigest, normalizePath, previewText, textOf, topTools, type DigestEvent,
 } from '../src/client/extract.js'
 
 const events: DigestEvent[] = [
@@ -41,6 +41,7 @@ describe('foldEvents', () => {
     expect(digest.turns).toBe(1)
     expect(digest.firstAt).toBe(1_000)
     expect(digest.lastAt).toBe(1_005)
+    expect(digest.hasOlder).toBe(false)
   })
 
   it('ignores injected user messages', () => {
@@ -103,5 +104,39 @@ describe('small helpers', () => {
       { type: 'tool/call', data: { name: 'b' } },
     ], undefined, false)
     expect(topTools(digest)).toEqual(['a ×2', 'b ×1'])
+  })
+})
+
+
+describe('pagination', () => {
+  it('keeps every file instead of stopping at eight', () => {
+    const calls: DigestEvent[] = Array.from({ length: 9 }, (_, index) => ({
+      type: 'tool/call',
+      data: { name: 'read', arguments: JSON.stringify({ file_path: `/repo/src/f${index}.ts` }) },
+    }))
+    const digest = foldEvents(calls, '/repo', true)
+    expect(digest.files).toHaveLength(9)
+    expect(digest.hasOlder).toBe(true)
+  })
+
+  it('merges an older page without replacing the newest request or result', () => {
+    const base = foldEvents([
+      { type: 'user/message', time: 20, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'new request' }] } },
+      { type: 'assistant/message', time: 21, data: { message: { content: [{ type: 'text', text: 'new result' }] } } },
+      { type: 'tool/call', time: 22, data: { name: 'read', arguments: JSON.stringify({ file_path: '/repo/a.ts' }) } },
+    ], '/repo', true)
+    const older = foldEvents([
+      { type: 'user/message', time: 10, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'old request' }] } },
+      { type: 'tool/call', time: 11, data: { name: 'edit', arguments: JSON.stringify({ file_path: '/repo/b.ts' }) } },
+    ], '/repo', false)
+    const merged = mergeOlderDigest(base, older)
+    expect(merged.latestRequest).toBe('new request')
+    expect(merged.latestResult).toBe('new result')
+    expect(merged.humanCount).toBe(2)
+    expect(merged.toolNames).toEqual({ read: 1, edit: 1 })
+    expect(merged.files).toEqual(['a.ts', 'b.ts'])
+    expect(merged.firstAt).toBe(10)
+    expect(merged.eventCount).toBe(5)
+    expect(merged.hasOlder).toBe(false)
   })
 })

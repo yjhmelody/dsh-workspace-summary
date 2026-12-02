@@ -1,11 +1,13 @@
 /**
- * Pure event folding plus the one Session read that feeds it.
+ * Pure event folding plus the Session reads that feed it.
  *
- * The fold is deliberately independent of the DSH event union so it can be
- * unit-tested without a Session; `readSessionDigest` maps the live event
- * window into the small shape this module consumes.
+ * The initial read folds the window already open for the Session; older pages
+ * are loaded one at a time on demand and merged, so no page or file count is
+ * silently capped.
  */
-import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  SessionEventLikeEntry, SessionReference,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Digest } from './types.js'
 
@@ -78,7 +80,7 @@ export function previewText(text: string): string {
     .replace(/__([^_\n]+)__/g, '$1')
     .replace(/`([^`\n]+)`/g, '$1')
     .replace(/\[([^\]\n]+)\]\([^)\n]*\)/g, '$1')
-    .replace(/^\s*\|(.+)\|\s*$/gm, (line, inner: string) =>
+    .replace(/^\s*\|(.+)\|\s*$/gm, (_line, inner: string) =>
       inner.split('|').map(cell => cell.trim()).filter(Boolean).join(' · '),
     )
     .replace(/[ \t]{2,}/g, ' ')
@@ -113,7 +115,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object'
 }
 
-/** Collect file-shaped argument values from one tool call. */
+/** Collect every file-shaped argument value from one tool call. */
 function collectFiles(rawArguments: string | undefined, cwd: string | undefined, target: string[]): void {
   if (rawArguments === undefined || rawArguments.length === 0 || rawArguments.length > 200_000) return
   let parsed: unknown
@@ -123,7 +125,7 @@ function collectFiles(rawArguments: string | undefined, cwd: string | undefined,
     return
   }
   const visit = (value: unknown, depth: number): void => {
-    if (depth > 5 || !isRecord(value) || target.length >= 8) return
+    if (depth > 5 || !isRecord(value)) return
     if (Array.isArray(value)) {
       for (const item of value) visit(item, depth + 1)
       return
@@ -142,7 +144,7 @@ function collectFiles(rawArguments: string | undefined, cwd: string | undefined,
 }
 
 /** Fold Session events into the digest fields. */
-export function foldEvents(events: readonly DigestEvent[], cwd: string | undefined, truncated: boolean): Digest {
+export function foldEvents(events: readonly DigestEvent[], cwd: string | undefined, hasOlder: boolean): Digest {
   const digest: Digest = {
     turns: 0,
     userCount: 0,
@@ -159,7 +161,7 @@ export function foldEvents(events: readonly DigestEvent[], cwd: string | undefin
     firstAt: 0,
     lastAt: 0,
     eventCount: events.length,
-    truncated,
+    hasOlder,
   }
   for (const event of events) {
     const data = event.data
@@ -198,6 +200,40 @@ export function foldEvents(events: readonly DigestEvent[], cwd: string | undefin
   return digest
 }
 
+/** Merge a fold of an older page into the digest already built from the tail. */
+export function mergeOlderDigest(base: Digest, older: Digest): Digest {
+  const toolNames = { ...base.toolNames }
+  for (const [name, count] of Object.entries(older.toolNames)) {
+    toolNames[name] = (toolNames[name] ?? 0) + count
+  }
+  const files = [...base.files]
+  for (const file of older.files) {
+    if (!files.includes(file)) files.push(file)
+  }
+  const firstAt = base.firstAt === 0
+    ? older.firstAt
+    : older.firstAt === 0 ? base.firstAt : Math.min(base.firstAt, older.firstAt)
+  return {
+    ...base,
+    turns: base.turns + older.turns,
+    userCount: base.userCount + older.userCount,
+    humanCount: base.humanCount + older.humanCount,
+    assistantCount: base.assistantCount + older.assistantCount,
+    toolCount: base.toolCount + older.toolCount,
+    errorCount: base.errorCount + older.errorCount,
+    toolNames,
+    files,
+    latestRequest: base.latestRequest.length > 0 ? base.latestRequest : older.latestRequest,
+    latestResult: base.latestResult.length > 0 ? base.latestResult : older.latestResult,
+    requestAt: base.requestAt !== 0 ? base.requestAt : older.requestAt,
+    resultAt: base.resultAt !== 0 ? base.resultAt : older.resultAt,
+    firstAt,
+    lastAt: Math.max(base.lastAt, older.lastAt),
+    eventCount: base.eventCount + older.eventCount,
+    hasOlder: older.hasOlder,
+  }
+}
+
 /** Ordered tool labels for one digest, most used first. */
 export function topTools(digest: Digest): string[] {
   return Object.keys(digest.toolNames)
@@ -207,17 +243,39 @@ export function topTools(digest: Digest): string[] {
     .map(([name, count]) => `${name} ×${count}`)
 }
 
-const MAX_PAGES = 8
+function durableEvents(entries: readonly SessionEventLikeEntry[]): DigestEvent[] {
+  const events: DigestEvent[] = []
+  for (const entry of entries) {
+    if (entry.type !== 'event') continue
+    events.push({
+      type: entry.event.type,
+      time: entry.event.time,
+      data: entry.event.data as unknown as DigestEventData,
+    })
+  }
+  return events
+}
+
+/** Smallest durable sequence currently in the window, or undefined when empty. */
+function minimumSeq(entries: readonly SessionEventLikeEntry[]): number | undefined {
+  let min = Number.POSITIVE_INFINITY
+  for (const entry of entries) min = Math.min(min, entry.event.seq)
+  return Number.isFinite(min) ? min : undefined
+}
 
 /**
- * Read one Session's recent context into a digest.
- * Retains the Session only for the read and releases it when done.
+ * Read one Session into a digest.
+ *
+ * `older` false folds the window already open for the Session (the newest
+ * page). `older` true loads exactly one earlier page and folds only the newly
+ * loaded entries, ready to merge with `mergeOlderDigest`.
  */
 export async function readSessionDigest(
   ctx: SessionDigestContext,
   sessionId: SessionId,
   cwd: string | undefined,
   signal?: AbortSignal,
+  older = false,
 ): Promise<Digest> {
   const options: { source: 'controllerOperation'; signal?: AbortSignal } = { source: 'controllerOperation' }
   if (signal !== undefined) options.signal = signal
@@ -226,32 +284,18 @@ export async function readSessionDigest(
     if (isAborted()) throw new Error('aborted')
     const session = reference.binding.session
     const eventSource = reference.binding.eventSource
-    let current = eventSource.getSnapshot()
-    let pages = 0
-    while (current.hasMore === true && pages < MAX_PAGES) {
-      if (isAborted()) throw new Error('aborted')
-      const revision = current.revision
-      try {
-        await session.loadOlder()
-      } catch {
-        // A partial window is still useful; stop paging and report it.
-        current = eventSource.getSnapshot()
-        break
-      }
-      const next = eventSource.getSnapshot()
-      if (next.revision === revision) break
-      current = next
-      pages += 1
+    const before = eventSource.getSnapshot()
+    if (!older) {
+      return foldEvents(durableEvents(before.entries), cwd, before.hasMore)
     }
-    const events: DigestEvent[] = []
-    for (const entry of current.entries) {
-      if (entry.type !== 'event') continue
-      events.push({
-        type: entry.event.type,
-        time: entry.event.time,
-        data: entry.event.data as unknown as DigestEventData,
-      })
-    }
-    return foldEvents(events, cwd, current.hasMore)
+    if (!before.hasMore) return foldEvents([], cwd, false)
+    const cutoff = minimumSeq(before.entries)
+    await session.loadOlder()
+    if (isAborted()) throw new Error('aborted')
+    const after = eventSource.getSnapshot()
+    const olderEntries = cutoff === undefined
+      ? after.entries
+      : after.entries.filter(entry => entry.event.seq < cutoff)
+    return foldEvents(durableEvents(olderEntries), cwd, after.hasMore)
   })
 }

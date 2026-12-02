@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Workspace context digest",
-    "description": "Adds a Context digest entry above the session list in the left sidebar. Choose a workspace and build one digest of all its sessions: each session's latest request and latest result, message and tool counts, and the files its tools touched (up to eight workspace files per session), aggregated into a Markdown summary you can copy or carry into a new session. It reads session logs locally in the browser, makes no model request, and needs no configuration. Archived and subagent sessions are skipped, and very long sessions contribute only their most recent events.",
+    "description": "Adds a Context digest entry above the session list in the left sidebar. Choose a workspace and build one digest of all its sessions: each session's latest request and latest result, message and tool counts, and the workspace files its tools touched, aggregated into a Markdown summary you can copy or carry into a new session. It reads the newest event window first and loads older pages on demand; file chips page in groups of eight. It reads session logs locally in the browser, makes no model request, and needs no configuration. Archived and subagent sessions are skipped, and the selected workspace, digests, and revealed files persist while the plugin stays loaded.",
     "detail": "docs/DETAIL.md"
   }
 }

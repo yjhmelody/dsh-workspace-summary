@@ -1,4 +1,4 @@
-/** One extractive digest of a session's recent event window. */
+/** One extractive digest of a session's loaded event window. */
 export interface Digest {
   turns: number
   userCount: number
@@ -15,7 +15,8 @@ export interface Digest {
   firstAt: number
   lastAt: number
   eventCount: number
-  truncated: boolean
+  /** Whether older events remain outside the loaded window. */
+  hasOlder: boolean
 }
 
 /** Page-local state of one session's digest. */

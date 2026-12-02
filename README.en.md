@@ -17,14 +17,16 @@ Everything is extracted locally from the Session event window in the browser. Th
 2. Pick a workspace in the toolbar.
 3. Choose **Build digest**. Sessions are read one at a time; **Stop** cancels the run.
 4. Copy the result as Markdown, or choose **Open in new session** to drop the digest into a new session draft for further rewriting.
+5. Choose **Load older** on a card to page through earlier events, and **Show more files** / **Show fewer files** to page the file list.
 
-Card actions open the session, re-read it, or retry a failed read. A badge marks a session that changed after it was read. Built digests stay in the page while you switch workspaces.
+Card actions open the session, re-read it, or retry a failed read. A badge marks a session that changed after it was read. The selected workspace, built digests, file pages, and older-event cursor persist while the plugin stays loaded, including across panel switches.
 
 ## What it reads and skips
 
-- Reads the most recent event pages of each non-blank session in the selected workspace (up to eight pages, then marked as partial).
+- Reads the newest event window of each non-blank session in the selected workspace; **Load older** pages earlier events one at a time. No eight-page cap.
 - Skips archived sessions, subagent-origin sessions, and the provisional blank session.
-- Extracts only readable text and tool metadata: latest human request, latest assistant text, user/assistant message counts, tool calls, tool errors, and up to eight workspace-relative files per session. Absolute paths outside the session's working directory are treated as shared tooling, not workspace context.
+- Extracts only readable text and tool metadata: latest human request, latest assistant text, user/assistant message counts, event count, tool calls, tool errors, and every workspace-relative file it can identify. Files are not truncated; cards page them eight at a time, and the Markdown copy includes every loaded file.
+- Absolute paths outside the session's working directory are treated as shared tooling, not workspace context.
 - Never reads attachments, secrets, or files themselves.
 
 ## Install
@@ -70,12 +72,15 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 | `src/host/index.ts` | Host half; no services, keeps the inventory entry |
 | `src/client/index.tsx` | Client entry: dictionaries, stylesheet, `main` and `sidebar.panellist` registrations |
 | `src/client/DigestPage.tsx` | Page state machine: workspace choice, build/stop, per-session reads, copy/carry |
-| `src/client/SessionCard.tsx` | One session card and its digest preview |
-| `src/client/extract.ts` | Pure event folding, path normalization, preview text, and the one retained Session read |
+| `src/client/SessionCard.tsx` | One session card, file paging, and **Load older** |
+| `src/client/extract.ts` | Pure event folding, older-page merge, path normalization, preview text, and the retained Session reads |
 | `src/client/markdown.ts` | Copyable Markdown digest |
 | `src/client/locales.ts` | Typed English/Chinese dictionaries |
 | `src/client/digest.module.css` | Panel styles (CSS Modules) |
 | `src/client/style-lifecycle.ts` | One stylesheet tag, removed when the bundle unmounts |
+| `src/client/store.ts` | Selection, digests, file pages, and build progress for the plugin lifetime |
+| `src/client/build.ts` | Batch build controller that survives panel unmounts |
+| `src/client/constants.ts` | Batch and per-page file sizes |
 | `tests/` | Vitest coverage for extraction and Markdown |
 | `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
 | `lib/` | Generated output (ignored) |
@@ -95,7 +100,7 @@ The panel registers two slots:
 - `sidebar.panellist` with id `workspace-context-digest` — the sidebar entry and icon.
 - `main` with key `workspace-context-digest` — the page. It receives the standard `useWorkspaces`, `useSessions`, and `useSessionStatus` hooks.
 
-When you build, the page retains each session through `ctx.sessions.using()`, pages the recent event window with `session.loadOlder()`, folds text and tool events with a pure function, and releases the session. Nothing is persisted; the digests live in the page until it unmounts.
+When you build, the page retains each session through `ctx.sessions.using()`, folds the newest event window, and releases the session. **Load older** retains the session again, prepends one older page with `session.loadOlder()`, and merges only the new entries. Selection, digests, file pages, and build progress live in a module-level store, so leaving the panel does not lose them; a plugin reload or app restart resets the state.
 
 ## Notes
 
@@ -104,3 +109,5 @@ When you build, the page retains each session through `ctx.sessions.using()`, pa
 - Turning the bundle off removes both the sidebar entry and the panel.
 - React stays on 18.x to match the DSH browser runtime; this update only moves the build/test toolchain.
 - The digest is extractive, not a model-written summary. **Open in new session** is the hand-off point for an agent to rewrite it.
+- Older events load page by page; until they are loaded, the card says so instead of pretending the digest is complete.
+- Page state is per plugin instance: it survives panel and workspace switches, but not a plugin reload or app restart.

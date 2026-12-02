@@ -26,7 +26,7 @@ const digest: Digest = {
   firstAt: 1,
   lastAt: 2,
   eventCount: 4,
-  truncated: false,
+  hasOlder: false,
 }
 
 describe('digestMarkdown', () => {
@@ -52,5 +52,16 @@ describe('digestMarkdown', () => {
     expect(markdown).toContain('Files: `src/a.ts`')
     expect(markdown).toContain('## 2. Second')
     expect(markdown).toContain('- Not built yet.')
+  })
+
+  it('notes that older events are still available', () => {
+    const markdown = digestMarkdown(
+      { title: 'demo', path: '/repo' },
+      [{ id: 's1', displayTitle: 'First', updatedAt: 1_000 }],
+      { s1: { status: 'ok', digest: { ...digest, hasOlder: true }, readAt: 10 } },
+      t,
+      'en',
+    )
+    expect(markdown).toContain('Older events are not loaded')
   })
 })

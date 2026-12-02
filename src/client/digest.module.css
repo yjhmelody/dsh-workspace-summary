@@ -458,3 +458,9 @@
     transition: none;
   }
 }
+
+.fileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}

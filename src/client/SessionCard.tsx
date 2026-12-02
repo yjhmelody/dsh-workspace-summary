@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionStatus } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { FILE_PAGE } from './constants.js'
 import { previewText, topTools } from './extract.js'
 import { formatTime } from './format.js'
 import type { Translate } from './locales.js'
@@ -15,9 +16,13 @@ export interface SessionCardProps {
   status: SessionStatus | undefined
   locale: string | undefined
   busy: boolean
+  loadingOlder: boolean
+  fileLimit: number
   t: Translate
   onOpen: (sessionId: SessionId) => void
   onRead: (summary: SessionSummary) => void
+  onLoadOlder: (summary: SessionSummary) => void
+  onRevealFiles: (sessionId: SessionId, count: number) => void
 }
 
 function Field({ label, text }: { label: string; text: string }): ReactElement {
@@ -37,9 +42,13 @@ export function SessionCard({
   status,
   locale,
   busy,
+  loadingOlder,
+  fileLimit,
   t,
   onOpen,
   onRead,
+  onLoadOlder,
+  onRevealFiles,
 }: SessionCardProps): ReactElement {
   const running = typeof status?.running === 'boolean' ? status.running : summary.running
   const waiting = status?.pendingInteraction !== undefined
@@ -53,6 +62,8 @@ export function SessionCard({
   const actionLabel = entry?.status === 'ok'
     ? t('rebuild')
     : entry?.status === 'error' ? t('retry') : t('readOne')
+  const files = entry?.status === 'ok' ? entry.digest.files : []
+  const visibleFiles = files.slice(0, fileLimit)
 
   return (
     <article className={styles.card}>
@@ -76,6 +87,7 @@ export function SessionCard({
           {request.length === 0 && result.length === 0 && <p className={styles.muted}>{t('emptyDigest')}</p>}
           <div className={styles.meta}>
             <span>{t('messageCount', { user: entry.digest.humanCount, assistant: entry.digest.assistantCount })}</span>
+            <span>{t('eventsLoaded', { n: entry.digest.eventCount })}</span>
             {entry.digest.toolCount > 0 && <span>{t('tools')}: {entry.digest.toolCount}</span>}
           </div>
           {topTools(entry.digest).length > 0 && (
@@ -85,14 +97,35 @@ export function SessionCard({
               ))}
             </div>
           )}
-          {entry.digest.files.length > 0 && (
+          {visibleFiles.length > 0 && (
             <div className={styles.chips}>
-              {entry.digest.files.map(file => (
+              {visibleFiles.map(file => (
                 <code className={styles.chip} key={file} title={file}>{file}</code>
               ))}
             </div>
           )}
-          {entry.digest.truncated && <p className={styles.muted}>{t('partial')}</p>}
+          {(files.length > fileLimit || fileLimit > FILE_PAGE) && (
+            <div className={styles.fileActions}>
+              {files.length > fileLimit && (
+                <button
+                  type="button"
+                  className={styles.link}
+                  onClick={() => onRevealFiles(summary.id, Math.min(files.length, fileLimit + FILE_PAGE))}
+                >
+                  {t('showMoreFiles', { n: Math.min(FILE_PAGE, files.length - fileLimit) })}
+                </button>
+              )}
+              {fileLimit > FILE_PAGE && (
+                <button
+                  type="button"
+                  className={styles.link}
+                  onClick={() => onRevealFiles(summary.id, FILE_PAGE)}
+                >
+                  {t('collapseFiles')}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -101,6 +134,16 @@ export function SessionCard({
         <button type="button" className={styles.link} disabled={busy} onClick={() => onRead(summary)}>
           {actionLabel}
         </button>
+        {entry?.status === 'ok' && entry.digest.hasOlder && (
+          <button
+            type="button"
+            className={styles.link}
+            disabled={busy}
+            onClick={() => onLoadOlder(summary)}
+          >
+            {loadingOlder ? t('loadingOlder') : t('loadOlder')}
+          </button>
+        )}
       </div>
     </article>
   )
