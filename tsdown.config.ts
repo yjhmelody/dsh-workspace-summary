@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { transform } from 'lightningcss'
 import { defineConfig } from 'tsdown'
 
-/** Loader id of this bundle; must equal the package name in package.json. */
-const PACKAGE_ID = '@local/dsh-workspace-context-digest'
+/** Loader id of this bundle; it must equal the package name. */
+const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { name: string }
+const PACKAGE_ID = manifest.name
 const CSS_PREFIX = '\0workspace-context-digest-css:'
 const CSS_SUFFIX = '.mjs'
 const STYLE_RUNTIME = resolve('src/client/style-lifecycle.ts')
