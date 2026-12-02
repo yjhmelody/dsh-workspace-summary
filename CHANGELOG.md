@@ -2,6 +2,11 @@
 
 > 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
+## 0.1.6
+
+- 包改名为可发布的 `dsh-workspace-summary`，移除 `private`，补齐 MIT 许可证、关键词、发布文件清单和 `prepack`/`prepublishOnly`。
+- 发布流程使用 `npm publish --access public`；`npm pack --dry-run` 可先检查 tarball。
+
 ## 0.1.5
 
 - 会话卡片在「加载更早」之外新增「加载全部」：一次读完剩余所有更早事件，逐页合并并在卡片上显示进度；加载中按钮变为「停止加载」，可随时中止。

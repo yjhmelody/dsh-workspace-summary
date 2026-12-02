@@ -4,7 +4,7 @@
 
 每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件，并展示整会话的「会话统计」与「Token 用量」；工作区顶部再汇总这些数字。所有内容都在浏览器内从 Session 事件窗口和 Host 投影本地读取，不调用模型、不落盘、无需配置。
 
-- 包名：`@local/dsh-workspace-context-digest`
+- 包名：`dsh-workspace-summary`
 - 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
 - 技术栈：TypeScript 7、React 18 TSX、tsdown 0.23、Vitest 5、oxlint、Lightning CSS（CSS Modules）
 - 界面语言：简体中文、English（跟随 DSH 语言）
@@ -54,18 +54,20 @@
 
 ## 安装
 
-> 当前包名为 `@local/dsh-workspace-context-digest`；旧版 `@local/workspace-context-digest` 已不再更新，请按本节重新安装。
+> 包名为 `dsh-workspace-summary`。旧版 `@local/dsh-workspace-context-digest` 已停止更新；请按本节重新安装。
 
-这是一个本地 DSH bundle，不是发布到 npm 的远程包。先构建，再安装目录：
+发布后可以直接从 npm 安装，不需要本地构建：
+
+- 在 DSH 中打开「插件 → 添加插件」，输入 `dsh-workspace-summary`。
+
+本地开发时先构建，再安装目录：
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-然后任选一种：
-
-- 在 DSH 中打开「插件 → 添加插件」，选择本目录；
+- 在「插件 → 添加插件」中选择本目录；
 - 或调用 plugin manager 的 `install_bundle`，target 传本目录。
 
 `pnpm build` 会产出：
@@ -74,6 +76,15 @@ pnpm build
 - `lib/client.js`：浏览器半部（CJS，带 `window.__ModuleLoader__` 包装）。
 
 `lib/` 是构建产物，已在 `.gitignore` 中忽略。新 clone 的仓库必须先 `pnpm install && pnpm build` 再安装。React 和 `react/jsx-runtime` 不打包，运行时由 DSH 浏览器模块表提供。
+
+## 发布
+
+```sh
+npm login
+npm publish --access public
+```
+
+`prepublishOnly` 会先运行 `npm run check`（类型、lint、测试、构建），`prepack` 会保证 tarball 内含 `lib/`；可用 `npm pack --dry-run` 检查发布内容。当前包名为 `dsh-workspace-summary`，首次发布前请确认 npm 账号拥有该名称。
 
 ## 开发
 
@@ -130,7 +141,7 @@ pnpm check       # typecheck + lint + test + build
 
 ```js
 window.__ModuleLoader__.load({
-  id: '@local/dsh-workspace-context-digest',
+  id: 'dsh-workspace-summary',
   factory: (require) => { ... return module.exports }
 })
 ```
@@ -160,7 +171,12 @@ window.__ModuleLoader__.load({
 - [tests/extract.spec.ts](tests/extract.spec.ts)
 - [tests/markdown.spec.ts](tests/markdown.spec.ts)
 - [tests/stats.spec.ts](tests/stats.spec.ts)
+- [LICENSE](LICENSE)
 - [.nvmrc](.nvmrc)
 - [CHANGELOG.md](CHANGELOG.md)
 
 英文版：[README.en.md](README.en.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

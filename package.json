@@ -1,7 +1,6 @@
 {
-  "name": "@local/dsh-workspace-context-digest",
-  "version": "0.1.5",
-  "private": true,
+  "name": "dsh-workspace-summary",
+  "version": "0.1.6",
   "type": "module",
   "description": "Left-sidebar workspace summary with per-session context digests and token statistics for the DSH Web client.",
   "icon": "./icon.svg",
@@ -25,8 +24,9 @@
     "docs",
     "icon.svg",
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
-    "README.en.md"
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
@@ -55,7 +55,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src tests",
     "test": "vitest run",
-    "check": "tsc --noEmit && oxlint --deny-warnings src tests && vitest run && tsdown"
+    "check": "tsc --noEmit && oxlint --deny-warnings src tests && vitest run && tsdown",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run check"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
@@ -82,5 +84,18 @@
     "typescript": "^7.0.2",
     "unrun": "^0.3.1",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "workspace",
+    "summary",
+    "session",
+    "tokens"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -6,7 +6,7 @@ A DSH Web-client plugin that adds **Workspace summary** to the left sidebar. It 
 
 Everything is read locally in the browser from Session event windows and Host projections. The plugin makes no model request, stores nothing, and needs no configuration.
 
-- Package: `@local/dsh-workspace-context-digest`
+- Package: `dsh-workspace-summary`
 - Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
 - Build: TypeScript 7, React 18 TSX, tsdown 0.23, Vitest 5, oxlint, CSS Modules via Lightning CSS
 - UI languages: English, Simplified Chinese
@@ -48,17 +48,26 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 
 ## Install
 
-This is a local DSH bundle. Build it once, then install the directory:
+The published package can be installed from npm. For local development, build it once and install the directory:
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-- In DSH, open **Plugins → Add plugin** and choose this directory, or
-- From an agent/session with the plugin manager tool, call `install_bundle` with this directory as the target.
+- Published package: in DSH open **Plugins → Add plugin** and enter `dsh-workspace-summary`.
+- Local build: choose this directory in **Plugins → Add plugin**, or call the plugin manager tool `install_bundle` with this directory as the target.
 
 `pnpm build` compiles the Host half to `lib/index.js` and the browser half to `lib/client.js`. The client file is wrapped for `window.__ModuleLoader__` with the package name as its loader id; React and `react/jsx-runtime` stay external and come from the DSH browser module table. `lib/` is generated and ignored by git, so a fresh checkout must build before installation.
+
+## Publish
+
+```sh
+npm login
+npm publish --access public
+```
+
+`prepublishOnly` runs `npm run check` (types, lint, tests, build), and `prepack` guarantees `lib/` is inside the tarball. Use `npm pack --dry-run` to inspect the package. The current name is `dsh-workspace-summary`; confirm the npm account owns it before the first publish.
 
 ## Develop
 
@@ -110,7 +119,7 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 The browser half is a compiled client package. `tsdown` emits one CJS chunk wrapped as:
 
 ```js
-window.__ModuleLoader__.load({ id: '@local/dsh-workspace-context-digest', factory: (require) => { ... return module.exports } })
+window.__ModuleLoader__.load({ id: 'dsh-workspace-summary', factory: (require) => { ... return module.exports } })
 ```
 
 The panel registers two slots:
@@ -130,3 +139,7 @@ When you build, the page retains each session through `ctx.sessions.using()`, fo
 - Older events load page by page or in one **Load all** run; until they are loaded, the card says so instead of pretending the digest is complete. Very long sessions can take several reads, and loading can be stopped.
 - Page state is per plugin instance: it survives panel and workspace switches, but not a plugin reload or app restart.
 - Workspace statistics cover the current visible (non-archived, non-subagent) sessions and state their coverage; missing projections are omitted rather than estimated.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
