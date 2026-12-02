@@ -5,6 +5,7 @@
 每个会话提取最近需求、最近进展、用户/助手消息数、工具调用和涉及的工作区文件，并展示整会话的「会话统计」与「Token 用量」；工作区顶部再汇总这些数字。所有内容都在浏览器内从 Session 事件窗口和 Host 投影本地读取，不调用模型、不落盘、无需配置。
 
 - 包名：`dsh-workspace-summary`
+- 仓库：https://github.com/yjhmelody/dsh-workspace-summary
 - 运行环境：DSH Desktop / Web 客户端（`dsh.client`，`platform: web`）
 - 技术栈：TypeScript 7、React 18 TSX、tsdown 0.23、Vitest 5、oxlint、Lightning CSS（CSS Modules）
 - 界面语言：简体中文、English（跟随 DSH 语言）

@@ -2,6 +2,10 @@
 
 > 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
+## 0.1.7
+
+- 发布元数据指向 GitHub `yjhmelody/dsh-workspace-summary`：补充 `repository`、`homepage`、`bugs`、`author`，LICENSE 版权人改为 `yjhmelody`。
+
 ## 0.1.6
 
 - 包改名为可发布的 `dsh-workspace-summary`，移除 `private`，补齐 MIT 许可证、关键词、发布文件清单和 `prepack`/`prepublishOnly`。

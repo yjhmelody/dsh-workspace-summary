@@ -7,6 +7,7 @@ A DSH Web-client plugin that adds **Workspace summary** to the left sidebar. It 
 Everything is read locally in the browser from Session event windows and Host projections. The plugin makes no model request, stores nothing, and needs no configuration.
 
 - Package: `dsh-workspace-summary`
+- Repository: https://github.com/yjhmelody/dsh-workspace-summary
 - Runtime: DSH Desktop / Web client (`dsh.client`, platform `web`)
 - Build: TypeScript 7, React 18 TSX, tsdown 0.23, Vitest 5, oxlint, CSS Modules via Lightning CSS
 - UI languages: English, Simplified Chinese
