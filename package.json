@@ -54,7 +54,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src tests",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run && tsdown"
+    "check": "tsc --noEmit && oxlint --deny-warnings src tests && vitest run && tsdown"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",

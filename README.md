@@ -46,7 +46,7 @@ pnpm typecheck   # tsc --noEmit
 pnpm lint        # oxlint --deny-warnings src tests
 pnpm test        # vitest run
 pnpm build       # tsdown
-pnpm check       # typecheck + test + build
+pnpm check       # typecheck + lint + test + build
 ```
 
 After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload the Web page. Reloading the bundle resets the page's in-memory digests.
