@@ -33,7 +33,7 @@
 
 ## 安装
 
-> 2.0.0 起包名为 `@local/dsh-workspace-context-digest`；1.0.0 的 `@local/workspace-context-digest` 已不再更新，请按本节重新安装新包。
+> 当前包名为 `@local/dsh-workspace-context-digest`；旧版 `@local/workspace-context-digest` 已不再更新，请按本节重新安装。
 
 这是一个本地 DSH bundle，不是发布到 npm 的远程包。先构建，再安装目录：
 
@@ -55,6 +55,18 @@ pnpm build
 `lib/` 是构建产物，已在 `.gitignore` 中忽略。新 clone 的仓库必须先 `pnpm install && pnpm build` 再安装。React 和 `react/jsx-runtime` 不打包，运行时由 DSH 浏览器模块表提供。
 
 ## 开发
+
+### Node 版本
+
+仓库用 [`.nvmrc`](.nvmrc) 固定 Node `24.15.0`（满足 `package.json` 的 `engines >=24.9.0`）：
+
+```sh
+nvm install
+nvm use
+node -v   # v24.15.0
+```
+
+首次进入目录时，zsh 的 nvm 自动加载逻辑也会读取 `.nvmrc`。
 
 ```sh
 pnpm typecheck   # tsc --noEmit
@@ -84,6 +96,7 @@ pnpm check       # typecheck + lint + test + build
 | `tests/` | Vitest：事件折叠、路径处理、预览文本、Markdown |
 | `tsdown.config.ts` | Host ESM 构建 + 带 loader 包装的 Client CJS 构建 |
 | `lib/` | 生成产物（已忽略） |
+| `.nvmrc` | 开发用 Node 版本（24.15.0） |
 
 ## 实现方式
 
@@ -117,6 +130,7 @@ window.__ModuleLoader__.load({
 - [tsdown.config.ts](tsdown.config.ts)
 - [tests/extract.spec.ts](tests/extract.spec.ts)
 - [tests/markdown.spec.ts](tests/markdown.spec.ts)
+- [.nvmrc](.nvmrc)
 - [CHANGELOG.md](CHANGELOG.md)
 
 英文版：[README.en.md](README.en.md)

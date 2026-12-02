@@ -43,6 +43,16 @@ pnpm build
 
 ## Develop
 
+### Node version
+
+The repository pins Node `24.15.0` in [`.nvmrc`](.nvmrc) (the package requires `engines >=24.9.0`):
+
+```sh
+nvm install
+nvm use
+node -v   # v24.15.0
+```
+
 ```sh
 pnpm typecheck   # tsc --noEmit
 pnpm lint        # oxlint --deny-warnings src tests
@@ -69,6 +79,7 @@ After a rebuild, reload the bundle (disable/enable it in **Plugins**) or reload 
 | `tests/` | Vitest coverage for extraction and Markdown |
 | `tsdown.config.ts` | Host ESM build plus the loader-wrapped CJS client build |
 | `lib/` | Generated output (ignored) |
+| `.nvmrc` | Development Node version (24.15.0) |
 
 ## How it works
 
