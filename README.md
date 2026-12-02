@@ -8,10 +8,10 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.7%20%E5%BE%85%E5%8F%91%E5%B8%83-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.7 待发布" /></a>
-  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C" alt="DSH 0.2.2-rc.5 Web" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C?logo=deepseek&amp;logoColor=white" alt="DSH 0.2.2-rc.5 Web" /></a>
   <a href="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml"><img src="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EAB45C" alt="MIT" /></a>
-  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Node-%3E%3D24.9-339933?logo=node.js&amp;logoColor=white" alt="Node.js >=24.9" /></a>
+  <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/Node-%3E%3D24.9-339933?logo=nodedotjs&amp;logoColor=white" alt="Node.js >=24.9" /></a>
   <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 7" /></a>
   <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&amp;logoColor=white" alt="React 18" /></a>
   <a href="https://github.com/yjhmelody/dsh-workspace-summary"><img src="https://img.shields.io/badge/GitHub-yjhmelody%2Fdsh--workspace--summary-181717?logo=github&amp;logoColor=white" alt="GitHub" /></a>
