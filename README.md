@@ -33,6 +33,8 @@
 
 ## 安装
 
+> 2.0.0 起包名为 `@local/dsh-workspace-context-digest`；1.0.0 的 `@local/workspace-context-digest` 已不再更新，请按本节重新安装新包。
+
 这是一个本地 DSH bundle，不是发布到 npm 的远程包。先构建，再安装目录：
 
 ```sh
@@ -61,6 +63,8 @@ pnpm test        # vitest run
 pnpm build       # tsdown
 pnpm check       # typecheck + lint + test + build
 ```
+
+仓库包含 `.github/workflows/ci.yml`，在 push / pull request 时运行 `pnpm install --frozen-lockfile` 和 `pnpm check`。
 
 修改后需要重新构建，并在「插件」里禁用/启用本插件，或刷新页面，才能加载新的 client bundle。重载插件会清空页面里已生成的摘要。
 
