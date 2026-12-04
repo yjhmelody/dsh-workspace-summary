@@ -107,6 +107,33 @@ pnpm build
 
 ## Publish
 
+The repository ships [`.github/workflows/release.yml`](.github/workflows/release.yml). Pushing a `v*` tag that matches `package.json` runs `pnpm check` and publishes to npm with provenance.
+
+First-time setup:
+
+1. Create a **Granular Access Token** on npm with Read and write access, **Bypass 2FA** enabled, and the `dsh-workspace-summary` package in scope. Keep its expiry short.
+2. Add the repository secret:
+   ```bash
+   gh secret set NPM_TOKEN --repo yjhmelody/dsh-workspace-summary
+   ```
+3. Bump the version, tag it, and push:
+   ```bash
+   npm version patch --no-git-tag-version
+   VERSION=$(node -p "require('./package.json').version")
+   git add package.json
+   git commit -m "Release v$VERSION"
+   git tag "v$VERSION"
+   git push origin main --tags
+   ```
+4. Open the **Release** run in Actions and verify:
+   ```bash
+   npm view dsh-workspace-summary version
+   ```
+
+Without `NPM_TOKEN` the release fails. A tag that does not match `package.json` is rejected before publishing.
+
+Manual publish (local session with 2FA):
+
 ```sh
 npm login
 npm publish --access public

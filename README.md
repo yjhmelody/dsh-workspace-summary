@@ -137,6 +137,33 @@ Web 用户将 `desktop` 换成 `web`。插件不写持久化数据；已生成�
 
 ## 发布
 
+仓库带 [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送与 `package.json` 版本一致的 `v*` tag 时，自动执行 `pnpm check`，并用 provenance 发布到 npm。
+
+首次配置：
+
+1. 在 npm 创建 **Granular Access Token**：权限 Read and write，勾选 **Bypass 2FA**，范围包含 `dsh-workspace-summary`，设置较短有效期。
+2. 写入仓库 secret：
+   ```bash
+   gh secret set NPM_TOKEN --repo yjhmelody/dsh-workspace-summary
+   ```
+3. 更新版本、打同名 tag 并推送：
+   ```bash
+   npm version patch --no-git-tag-version
+   VERSION=$(node -p "require('./package.json').version")
+   git add package.json
+   git commit -m "Release v$VERSION"
+   git tag "v$VERSION"
+   git push origin main --tags
+   ```
+4. 打开 Actions 的 **Release** 运行；成功后验证：
+   ```bash
+   npm view dsh-workspace-summary version
+   ```
+
+未配置 `NPM_TOKEN` 时 Release 会失败；tag 与 `package.json` 版本不一致会在发布前被拦下。
+
+手动发布（本机已登录且有 2FA）：
+
 ```sh
 npm login
 npm publish --access public

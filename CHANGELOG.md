@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 增加 tag 触发的自动 npm 发布 workflow（`.github/workflows/release.yml`）：校验 tag 与 `package.json` 版本，运行 `pnpm check`，使用 `NPM_TOKEN` 和 provenance 发布。
+
 > 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
 ## 0.1.8
