@@ -1,6 +1,6 @@
 {
   "name": "dsh-workspace-summary",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "type": "module",
   "description": "Left-sidebar workspace summary with per-session context digests and token statistics for the DSH Web client.",
   "icon": "./icon.svg",

@@ -7,7 +7,7 @@
 <p align="center"><strong>Turn a workspace's sessions into one reviewable summary.</strong></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.7%20pending-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.7 pending" /></a>
+  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.8%20pending-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.8 pending" /></a>
   <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C?logo=deepseek&amp;logoColor=white" alt="DSH 0.2.2-rc.5 Web" /></a>
   <a href="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml"><img src="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EAB45C" alt="MIT" /></a>
@@ -67,7 +67,7 @@ Card actions open the session, re-read it, or retry a failed read. A badge marks
 ## Session statistics and token usage
 
 - The figures come from the Host `sessionStats` and `tokenUsage` projections over the complete durable log, so paging, compaction, or opening only the newest window does not shrink them.
-- Per-session: turns, steps, model time, tool time, first-token latency (TTFT), and decode speed.
+- Per-session: turns, steps, model time, tool time, first-token latency (TTFT, to 0.01s), and decode speed.
 - Token usage: uncached input + cache reads + cache writes + output. Cache hit is the cache-read share of the three prompt-side buckets.
 - The workspace total sums sessions that have values and labels its coverage as **Statistics from N/M sessions**; it never invents missing numbers.
 - On opening, the page calls `ctx.sessions.refreshProjections()` for sessions without complete statistics; existing projections are reused without another request.
@@ -86,10 +86,10 @@ The published package can be installed from npm. Choose the host profile:
 
 ```sh
 # Desktop
-dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.8
 
 # Web
-dsh plugin --profile web add dsh-workspace-summary@0.1.7
+dsh plugin --profile web add dsh-workspace-summary@0.1.8
 ```
 
 Restart DSH after installation. You can also open **Plugins → Add plugin** and enter the package name.
@@ -119,7 +119,7 @@ npm publish --access public
 Install the version matching your host, then restart DSH:
 
 ```sh
-dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.8
 ```
 
 Remove:

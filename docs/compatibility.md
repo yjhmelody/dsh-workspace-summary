@@ -18,10 +18,10 @@
 
 ```bash
 # Desktop
-dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.8
 
 # Web
-dsh plugin --profile web add dsh-workspace-summary@0.1.7
+dsh plugin --profile web add dsh-workspace-summary@0.1.8
 ```
 
 安装后重启 DSH。本地开发可以构建目录后，通过「插件 → 添加插件」选择本目录安装。

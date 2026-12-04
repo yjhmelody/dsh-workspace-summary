@@ -8,7 +8,7 @@ import { previewText, topTools } from './extract.js'
 import { formatTime } from './format.js'
 import {
   averageTtftMs, cacheHitPercent, formatDuration, formatExactTokens, formatPercent,
-  formatTokenCount, formatTps, tokenTotal, type SessionMetrics,
+  formatTokenCount, formatTps, formatTtft, tokenTotal, type SessionMetrics,
 } from './stats.js'
 import type { Translate } from './locales.js'
 import type { DigestEntry } from './types.js'
@@ -80,7 +80,7 @@ export function SessionCard({
   const stats = metrics?.sessionStats
   const cacheHit = usage === undefined ? null : formatPercent(cacheHitPercent(usage))
   const ttft = stats === undefined ? null : averageTtftMs(stats)
-  const ttftText = ttft === null ? null : formatDuration(ttft, t)
+  const ttftText = ttft === null ? null : formatTtft(ttft, t)
   const tps = stats === undefined ? null : formatTps(stats.decodeTokens, stats.decodeMs, t)
   const modelTool = stats === undefined || (stats.llmMs === 0 && stats.toolMs === 0)
     ? null

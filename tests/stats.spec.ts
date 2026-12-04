@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TokenUsageProjection } from '@deepseek-ai/dsh-token-meter/client'
 import {
   aggregateMetrics, averageTtftMs, cacheHitPercent, formatDuration, formatPercent,
-  formatTokenCount, formatTps, tokenTotal, type SessionStatsValue,
+  formatTokenCount, formatTps, formatTtft, tokenTotal, type SessionStatsValue,
 } from '../src/client/stats.js'
 import { en, type Translate } from '../src/client/locales.js'
 
@@ -76,6 +76,12 @@ describe('formatting', () => {
   it('formats short and long durations', () => {
     expect(formatDuration(32_000, t)).toBe('32s')
     expect(formatDuration(78_000, t)).toBe('1m 18s')
+  })
+
+  it('formats TTFT with hundredths of a second', () => {
+    expect(formatTtft(600, t)).toBe('0.60s')
+    expect(formatTtft(1_050, t)).toBe('1.05s')
+    expect(formatTtft(1_234, t)).toBe('1.23s')
   })
 
   it('formats decode speed', () => {

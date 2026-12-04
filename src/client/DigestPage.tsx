@@ -19,7 +19,7 @@ import { NS } from './locales.js'
 import { SessionCard } from './SessionCard.js'
 import {
   aggregateMetrics, averageTtftMs, cacheHitPercent, formatDuration, formatExactTokens,
-  formatPercent, formatTokenCount, formatTps, tokenTotal, type SessionMetrics,
+  formatPercent, formatTokenCount, formatTps, formatTtft, tokenTotal, type SessionMetrics,
 } from './stats.js'
 import { digestActions, getDigestStore, useDigestStore } from './store.js'
 import styles from './digest.module.css'
@@ -389,7 +389,7 @@ export function DigestPage({
   const workspaceStats = workspaceMetrics.sessionStats
   const workspaceCache = workspaceUsage === undefined ? null : formatPercent(cacheHitPercent(workspaceUsage))
   const workspaceTtft = workspaceStats === undefined ? null : averageTtftMs(workspaceStats)
-  const workspaceTtftText = workspaceTtft === null ? null : formatDuration(workspaceTtft, t)
+  const workspaceTtftText = workspaceTtft === null ? null : formatTtft(workspaceTtft, t)
   const workspaceTps = workspaceStats === undefined ? null : formatTps(workspaceStats.decodeTokens, workspaceStats.decodeMs, t)
   const workspaceModelTool = workspaceStats === undefined || (workspaceStats.llmMs === 0 && workspaceStats.toolMs === 0)
     ? null

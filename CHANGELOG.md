@@ -2,6 +2,10 @@
 
 > 版本号从 2.0.0 重置为 0.1.x，作为新的 TypeScript 实现基线；此前的 1.0.0 / 2.0.0 为内部迭代，不对外发布。
 
+## 0.1.8
+
+- 首字延迟（TTFT）在会话卡片和工作区统计中精确到 0.01s（例如 `1.05s`），不再只保留一位小数。
+
 ## 0.1.7
 
 - 发布元数据指向 GitHub `yjhmelody/dsh-workspace-summary`：补充 `repository`、`homepage`、`bugs`、`author`，LICENSE 版权人改为 `yjhmelody`。

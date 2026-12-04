@@ -7,7 +7,7 @@
 <p align="center"><strong>把工作区里的会话，压缩成一页可复查的汇总。</strong></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.7%20%E5%BE%85%E5%8F%91%E5%B8%83-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.7 待发布" /></a>
+  <a href="https://www.npmjs.com/package/dsh-workspace-summary"><img src="https://img.shields.io/badge/npm-0.1.8%20%E5%BE%85%E5%8F%91%E5%B8%83-247C78?logo=npm&amp;logoColor=white" alt="npm 0.1.8 待发布" /></a>
   <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20Web-153B3C?logo=deepseek&amp;logoColor=white" alt="DSH 0.2.2-rc.5 Web" /></a>
   <a href="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml"><img src="https://github.com/yjhmelody/dsh-workspace-summary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EAB45C" alt="MIT" /></a>
@@ -73,7 +73,7 @@
 ## 会话统计与 Token 用量
 
 - 数据来自 Host 的 `sessionStats` 和 `tokenUsage` 投影，覆盖完整持久化日志；分页、压缩或只打开最新窗口都不会让数字缩水。
-- 单会话统计：轮次、步骤、模型耗时、工具耗时、首字延迟（TTFT）和解码速度。
+- 单会话统计：轮次、步骤、模型耗时、工具耗时、首字延迟（TTFT，精确到 0.01s）和解码速度。
 - Token 用量：未缓存输入 + 缓存读 + 缓存写 + 输出；缓存命中率按提示侧三个桶计算。
 - 工作区统计把有数据的会话相加，右上角标明「统计来自 N/M 个会话」；覆盖不到的会话不会被估造。
 - 页面打开后会通过 `ctx.sessions.refreshProjections()` 读取列表里还没有完整统计的会话；已有投影会直接复用，不重复请求。
@@ -94,10 +94,10 @@
 
 ```sh
 # Desktop
-dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.8
 
 # Web
-dsh plugin --profile web add dsh-workspace-summary@0.1.7
+dsh plugin --profile web add dsh-workspace-summary@0.1.8
 ```
 
 安装后重启 DSH。也可以在「插件 → 添加插件」中直接输入包名。
@@ -124,7 +124,7 @@ pnpm build
 安装与宿主匹配的版本后重启 DSH：
 
 ```sh
-dsh plugin --profile desktop add dsh-workspace-summary@0.1.7
+dsh plugin --profile desktop add dsh-workspace-summary@0.1.8
 ```
 
 卸载：

@@ -161,6 +161,12 @@ export function formatDuration(ms: number, t: Translate): string {
   })
 }
 
+/** First-token latency with hundredths of a second. */
+export function formatTtft(ms: number, t: Translate): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '—'
+  return t('durationSeconds', { seconds: (Math.round(ms / 10) / 100).toFixed(2) })
+}
+
 /** Decode speed label; null without a timed decode. */
 export function formatTps(tokens: number, ms: number, t: Translate): string | null {
   if (!Number.isFinite(ms) || ms <= 0 || tokens <= 0) return null
